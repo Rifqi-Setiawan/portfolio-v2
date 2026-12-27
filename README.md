@@ -47,6 +47,19 @@ node scripts/pack-hero.mjs <folder potongan> <folder render> tools/hero/source/d
 
 `touch-up.json` berisi garis sol sepatu dan ujung kaki kursi, yang tidak terbaca dari depth map. Untuk foto baru, ganti isi `tools/hero/source`, gambar ulang garis itu, lalu cocokkan kamera dan posisi badan bayangan di `hero_room.py`. Kecocokan kedalaman kaki dan lantai diatur oleh konstanta di `pack-hero.mjs`.
 
+### Zoom ke About
+
+Zoom dari hero berakhir di gambar yang sama dengan awal About: potret tajam yang ditempatkan di ruangan yang sama, dirender dari dekat. Selama kamera maju, detail potret itu sudah dipakai di hero, jadi tidak ada pergantian foto.
+
+```sh
+python tools/hero/cutout.py tools/about/source/photo.webp tools/about/source/depth.webp <folder potongan> --portrait
+blender -b --factory-startup -P tools/blender/hero_room.py -- <folder render> --close
+node scripts/pack-about.mjs <folder potongan> <folder render> tools/about/source/depth.webp 1.00368 -.00132 -.00096
+node scripts/scene-revisions.mjs
+```
+
+Tiga angka terakhir menggeser potret supaya tepat menutupi wajah di hero. Kalau potret dipotong dari foto yang sama dengan hero, angkanya tidak perlu. `e2e/zoom.spec.ts` gagal kalau keduanya tidak sejajar. Jalankan `scene-revisions.mjs` setiap kali isi `public/scenes` berubah.
+
 ## Tes
 
 ```sh

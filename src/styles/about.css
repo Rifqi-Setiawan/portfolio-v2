@@ -6,13 +6,14 @@
 .about__stage { position: absolute; inset: 0; pointer-events: none; }
 :is(.about-still, html:has(.stage--lost)) .about__stage { background-color: var(--bg); }
 :is(.about-still, html:has(.stage--lost)) .about__stage::before, :is(.about-still, html:has(.stage--lost)) .about__stage::after {
-  content: ''; position: absolute; inset: 0; background: url('/scenes/about/photo.webp') no-repeat;
+  content: ''; position: absolute; inset: 0; background: url('/scenes/about/photo.webp?v=f22f6c39d9b9') no-repeat;
   background-size: cover; background-position: calc(50% - 10.5vw) calc(50% - 4.55svh);
 }
 :is(.about-still, html:has(.stage--lost)) .about__stage::before { clip-path: inset(0 59.4% 0 0); }
 :is(.about-still, html:has(.stage--lost)) .about__stage::after {
   clip-path: inset(0 0 0 40.6%); filter: grayscale(1); opacity: .28; mix-blend-mode: multiply;
-  mask-image: radial-gradient(circle at center, black .65px, transparent 1px); mask-size: 2px 2px;
+  mask-image: radial-gradient(circle at center, black .65px, transparent 1px), linear-gradient(90deg, black 52%, transparent 74%);
+  mask-size: 2px 2px, 100% 100%; mask-composite: intersect;
 }
 html[data-state='about'] .logo { color: white; }
 .about__scroll {

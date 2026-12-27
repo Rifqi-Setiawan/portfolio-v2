@@ -1,6 +1,7 @@
 """The hero's room, seen from the camera of the seated photo. One unit is one metre.
-blender -b --factory-startup -P tools/blender/hero_room.py -- <out dir> [--draft]
+blender -b --factory-startup -P tools/blender/hero_room.py -- <out dir> [--draft] [--close]
 Writes plate.png (room with the person's shadow, no person), depth-back.png and front.png (RGBA foreground).
+With --close it writes only close.png: the part of the same picture that the zoom to About ends on, in full sharpness.
 The floor point under the chair's front leg is the origin; the camera sits 4.97 m in front of it.
 """
 import math
@@ -382,6 +383,15 @@ def shoot(name):
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, 'room.blend'))
 for o in front:
     o.hide_render = True
+if '--close' in sys.argv:
+    # flyToX, flyToY (from the top) and flyToZoom of public/scenes/hero/preset.json
+    x, y, zoom = .498, 1 - .328, 4.5
+    r = sc.render
+    r.resolution_percentage = int(r.resolution_percentage * zoom)
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x - .5 / zoom, x + .5 / zoom, y - .5 / zoom, y + .5 / zoom
+    shoot('close.png')
+    sys.exit()
 shoot('plate.png')
 haze.hide_render = True
 

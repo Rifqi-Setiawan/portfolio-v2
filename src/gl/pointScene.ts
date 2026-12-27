@@ -37,7 +37,8 @@ export type PointScene = {
   frameEyes(bounds: DOMRect): { framing: U; ink: U };
   /** Blend the landed hero photograph into the aligned About portrait. One shows the hero crop. */
   focusFromHero(hero: PointScene): U;
-  readonly photoTexture: DataTexture;
+  /** Give the hero the portrait its camera lands on, so the face sharpens on the way there. */
+  showCloseUp(portrait: DataTexture): void;
   /** Add the empty room, the cut-out and the foreground to the flat photograph. Resolves false if it stays flat. */
   addRoom(base: string, revision: string): Promise<boolean>;
   /** Current layer shift in picture UV per unit of depth. */
@@ -282,7 +283,8 @@ export async function createPointScene(
   const depthTex = dataTexture(depth, false);
   const photoTex = dataTexture(photograph, true);
   const photoSource = highResolution ? src.photo : src.color;
-  const heroCrop = new Vector3();
+  const closeUpAmount = { value: 0 };
+  let closeUp: DataTexture | undefined;
   const heroWeight = live(0);
   let focusHero: PointScene | undefined;
   let room: RoomLayers | undefined;
@@ -299,8 +301,9 @@ export async function createPointScene(
       ...splitUniforms, ...brushUniforms, ...roomUniforms, tPhoto: { value: photoTex },
       tEyePrint: eyePrint,
       uEyeCrop: { value: new Vector4(eyesCrop.centerX, eyesCrop.centerY, eyesCrop.spanX, eyesCrop.spanX * imgAspect / EYES_WINDOW_ASPECT) },
-      tHeroPhoto: { get value() { return heroWeight.value > 0 ? focusHero?.photoTexture : null; } },
-      uHeroCrop: { value: heroCrop }, uHeroWeight: heroWeight,
+      tCloseUp: { get value() { return closeUpAmount.value > 0 ? closeUp : null; } },
+      uCloseUp: { value: new Vector3(p.camera.flyToX, p.camera.flyToY, 1 / p.camera.flyToZoom) },
+      uCloseUpAmount: closeUpAmount,
       tDepth: { value: depthTex }, uFlightShade: flightShade,
       uPhoto: u.uPhoto, uRecede: u.uRecede, uDim: backdropDim, uSplit: u.uSplit,
       uRecedeBlur: { value: p.recede.blur },
@@ -437,6 +440,7 @@ export async function createPointScene(
         }
       }
       flightShade.value = retreat;
+      closeUpAmount.value = closeUp ? approach : 0;
       const windowAmount = eyesFraming.value;
       if (windowAmount > 0) {
         const windowDistance = eyesCrop.spanX * imgAspect / (eyesWindow.z * aspect * 2 * tanH);
@@ -560,7 +564,7 @@ export async function createPointScene(
     count,
     sampleMs: ms,
     preset: p,
-    get photoTexture() { return photoTex; },
+    showCloseUp(portrait) { closeUp = portrait; },
     get shift() { return { x: roomUniforms.uShift.value.x, y: roomUniforms.uShift.value.y }; },
     async addRoom(base, revision) {
       try {
@@ -578,8 +582,7 @@ export async function createPointScene(
       }
     },
     focusFromHero(hero) {
-      const { flyToX, flyToY, flyToZoom } = hero.preset.camera;
-      heroCrop.set(flyToX, flyToY, 1 / flyToZoom);
+      hero.showCloseUp(photoTex);
       focusHero = hero;
       return heroWeight;
     },

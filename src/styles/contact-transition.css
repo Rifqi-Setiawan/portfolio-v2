@@ -7,6 +7,6 @@
 .is-expanding-eyes .contacts::before { visibility: hidden; }
 .is-expanding-eyes .stage { background: #d9ccb4; }
 .is-expanding-eyes .contacts__eyes { visibility: hidden; }
-.has-contact-surface .header { --fg: #1d1915; --fg-dim: rgb(29 25 21 / .6); }
+.has-contact-surface .header { --fg: #1d1915; --fg-dim: rgb(29 25 21 / .85); }
 .is-contact-overlay main > [data-contact-underlay] { visibility: visible; pointer-events: none; }
 .contacts:focus { outline: none; }

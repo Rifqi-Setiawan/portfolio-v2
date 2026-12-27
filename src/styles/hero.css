@@ -39,8 +39,8 @@ html[data-state='contacts'] .contacts { visibility: visible; }
 .nav__link:not(:last-child)::after { content: ','; }
 .nav__link:hover, .nav__link:focus-visible, .nav__link.is-current { color: var(--fg); }
 html[data-state='about'] .header,
-html[data-state='contacts'] .header { --fg: #1d1915; --fg-dim: rgb(29 25 21 / 0.6); }
-html[data-state='case'] .nav { --fg: var(--panel-fg, #1d1915); --fg-dim: color-mix(in srgb, var(--panel-fg, #1d1915) 60%, transparent); }
+html[data-state='contacts'] .header { --fg: #1d1915; --fg-dim: rgb(29 25 21 / 0.85); }
+html[data-state='case'] .nav { --fg: var(--panel-fg, #1d1915); --fg-dim: color-mix(in srgb, var(--panel-fg, #1d1915) 85%, transparent); }
 
 /* The loader and hero share a baseline as the portrait resolves. */
 .preloader { position: fixed; inset: 0; z-index: 5; pointer-events: none; visibility: hidden; color: #fff; }

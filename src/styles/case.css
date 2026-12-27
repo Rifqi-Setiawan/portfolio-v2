@@ -122,4 +122,4 @@
   visibility: visible; opacity: 0;
 }
 .is-case-portfolio .is-framed::after, .is-case-portfolio .is-framed::before { display: none; }
-html.is-case-portfolio[data-palette] .nav { --fg: var(--panel-fg); --fg-dim: color-mix(in srgb, var(--panel-fg) 60%, transparent); }
+html.is-case-portfolio[data-palette] .nav { --fg: var(--panel-fg); --fg-dim: color-mix(in srgb, var(--panel-fg) 85%, transparent); }

@@ -2,9 +2,9 @@
 // (photo left of the line, cream right). Outputs linear colour.
 uniform sampler2D tPhoto;   // sRGB texture → sampled linear; DataTexture rows are top-down
 uniform sampler2D tDepth;
-uniform sampler2D tHeroPhoto;
-uniform vec3 uHeroCrop;   // centre in top-down image UV, followed by the fraction seen at landing
-uniform float uHeroWeight;
+uniform sampler2D tCloseUp;  // the part of this picture that the camera lands on, in full sharpness
+uniform vec3 uCloseUp;       // its centre in top-down image UV, followed by the fraction it covers
+uniform float uCloseUpAmount;
 uniform float uPhoto;
 uniform float uRecede;
 uniform float uFlightShade;
@@ -45,6 +45,15 @@ float depthAt(vec2 p, float tile) {
   float d = texture2D(tLayers, vec2((p.x + tile) * .5, (902.0 + 450.0 * p.y) / 1352.0)).r;
   return mix(uDepthRange.x, uDepthRange.y, d);
 }
+/** The photograph, with the sharper close-up laid over the area it shows. Its soft outline closes on landing. */
+vec3 picture(vec2 p, vec2 dx, vec2 dy) {
+  vec3 col = textureGrad(tPhoto, p, dx, dy).rgb;
+  if (uCloseUpAmount <= 0.0) return col;
+  vec2 q = (p - uCloseUp.xy) / uCloseUp.z + .5;
+  vec2 inside = min(q, 1.0 - q);
+  float cover = smoothstep(0.0, max(.12 * (1.0 - uCloseUpAmount), .001), min(inside.x, inside.y));
+  return mix(col, textureGrad(tCloseUp, q, dx / uCloseUp.z, dy / uCloseUp.z).rgb, cover * smoothstep(0.0, .5, uCloseUpAmount));
+}
 /** The finished picture seen from beside its own viewpoint: the person and the room each move by their distance. */
 vec3 layered(vec2 uv) {
   vec2 dx = dFdx(uv), dy = dFdy(uv);
@@ -55,10 +64,10 @@ vec3 layered(vec2 uv) {
   }
   float cover = cutout(person);
   // Behind the outline the finished picture holds the person, so the empty room fills in there.
-  vec3 behind = mix(textureGrad(tPhoto, back, dx, dy).rgb, textureGrad(tPlate, back, dx, dy).rgb, smoothstep(0.0, .03, cutout(back)));
+  vec3 behind = mix(picture(back, dx, dy), textureGrad(tPlate, back, dx, dy).rgb, smoothstep(0.0, .03, cutout(back)));
   if (cover <= .004) return behind;
   // Take the old background out of half-covered pixels before laying them over the new one.
-  vec3 own = max(textureGrad(tPhoto, person, dx, dy).rgb - (1.0 - cover) * textureGrad(tPlate, person, dx, dy).rgb, 0.0);
+  vec3 own = max(picture(person, dx, dy) - (1.0 - cover) * textureGrad(tPlate, person, dx, dy).rgb, 0.0);
   return own + (1.0 - cover) * behind;
 }
 
@@ -94,15 +103,11 @@ void main() {
     col /= 7.0;
     if (uRoom > 0.0) col = mix(layered(uv), col, smoothstep(0.0, .3, uRecede));
   } else {
-    col = uRoom > 0.0 ? layered(uv) : texture2D(tPhoto, uv).rgb;
+    col = uRoom > 0.0 ? layered(uv) : picture(uv, dFdx(uv), dFdy(uv));
   }
   if (uFront > 0.0) {
     vec4 front = texture2D(tFront, .5 + (uv - .5 + uShift * uFrontPlace.x) / uFrontPlace.y);
     col = mix(col, front.rgb, front.a * uFront);
-  }
-  if (uHeroWeight > 0.0) {
-    vec2 landedUv = uHeroCrop.xy + (uv - .5) * uHeroCrop.z;
-    col = mix(col, texture2D(tHeroPhoto, landedUv).rgb, uHeroWeight);
   }
 
   // Depth-led reveal: near areas first, the far wall last (depthSoft = spread of the front).
