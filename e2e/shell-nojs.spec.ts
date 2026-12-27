@@ -13,7 +13,7 @@ test('the portfolio and its project reader work with scripting disabled', async 
 test('the static project reader shows the photos and links its captioned diagram at full size', async ({ page }) => {
   await page.goto('/work/wellmom/');
   const reader = page.locator('.reader');
-  await expect(reader.getByRole('img', { name: /mobile app and Puskesmas dashboard/ })).toHaveAttribute('src', '/media/wellmom/01.webp');
+  await expect(reader.getByRole('img', { name: /mobile app and Puskesmas dashboard/ })).toHaveAttribute('src', /^\/media\/wellmom\/01\.webp(\?v=\w+)?$/);
   await expect(reader.getByRole('img', { name: /used in the field/ })).toHaveAttribute('src', '/media/wellmom/02.webp');
   const figure = reader.locator('figure').filter({ hasText: 'High-level multi-tier cloud architecture.' });
   await expect(figure.locator('img')).toBeVisible();

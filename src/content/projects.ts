@@ -88,7 +88,8 @@ const entries: Project[] = [
       stack: ['Python', 'FastAPI', 'PostgreSQL', 'React', 'LLM gateway', 'systemd'],
     },
     links: { live: 'https://agentic-screening.rifqisetiawan.my.id/pelamar' },
-    cover: '/media/tig-recruitment/cover-1200.webp?v=41530e4e4ea4',
+    cover: '/media/tig-recruitment/cover-1200.webp?v=73dfd0cfbe30',
+    layers: { plate: '/media/tig-recruitment/cover-plate.webp?v=1fd793a5379e', depth: '/media/tig-recruitment/cover-depth.webp?v=1fd793a5379e' },
     media: [
       full('/media/tig-recruitment/01.webp', 'TIG recruiter dashboard ranking four applications by AI score', 16 / 10),
       full('/media/tig-recruitment/02.webp', 'Score detail for the top applicant: final score 92, weighted average 91.6 and every evidence quote found in the form', 16 / 10),
@@ -144,9 +145,10 @@ const entries: Project[] = [
       stack: ['Go', 'PostgreSQL', 'Next.js', 'REST API', 'k6', 'Docker'],
     },
     links: { live: 'https://tribunpass.rifqisetiawan.my.id/', github: TRIBUN },
-    cover: '/media/tribunpass/cover-1200.webp?v=e599db053b63',
+    cover: '/media/tribunpass/cover-1200.webp?v=f453368bb300',
+    layers: { plate: '/media/tribunpass/cover-plate.webp?v=260fb48d83d9', depth: '/media/tribunpass/cover-depth.webp?v=260fb48d83d9' },
     media: [
-      full('/media/tribunpass/ticket-office.webp', 'TribunPass ticket office showing Reguler and VIP availability for the Nusantara Cup Final', 1836 / 1180),
+      full('/media/tribunpass/ticket-office.webp?v=a4ac1600d7de', 'TribunPass ticket office showing Reguler and VIP availability for the Nusantara Cup Final', 1836 / 1180),
       full('/media/tribunpass/02.webp', 'TribunPass checkout with a five-minute payment countdown for two tickets', 16 / 10),
       full('/media/tribunpass/03.webp', 'TribunPass organizer dashboard showing sales and capacity', 16 / 10),
     ],
@@ -207,9 +209,10 @@ const entries: Project[] = [
       stack: ['Flutter', 'FastAPI', 'Next.js', 'PostgreSQL', 'Docker', 'Gemini AI'],
     },
     links: {},
-    cover: '/media/wellmom/cover-1200.webp',
+    cover: '/media/wellmom/cover-1200.webp?v=bf6bb19ab491',
+    layers: { plate: '/media/wellmom/cover-plate.webp?v=438ce1adbfbe', depth: '/media/wellmom/cover-depth.webp?v=438ce1adbfbe' },
     media: [
-      full('/media/wellmom/01.webp', 'WellMom mobile app and Puskesmas dashboard mockup', 16 / 10),
+      full('/media/wellmom/01.webp?v=0dd659639a3d', 'WellMom mobile app and Puskesmas dashboard mockup', 16 / 10),
       full('/media/wellmom/02.webp', 'WellMom used in the field at a village health center', 1917 / 1078),
     ],
     how: [
@@ -250,7 +253,8 @@ const entries: Project[] = [
       stack: ['Flutter', 'Python', 'YOLOv8', 'Flask', 'OpenCV', 'REST API'],
     },
     links: {},
-    cover: '/media/smokeguard/cover-1200.webp',
+    cover: '/media/smokeguard/cover-1200.webp?v=36f384b2b2da',
+    layers: { plate: '/media/smokeguard/cover-plate.webp?v=3d49dbc113b6', depth: '/media/smokeguard/cover-depth.webp?v=3d49dbc113b6' },
     media: [full('/media/smokeguard/01.webp', 'SmokeGuard mobile app showing detected hazards with bounding boxes', 4 / 3)],
     how: [
       { heading: 'A custom detector', body: 'A YOLOv8 model trained for cigarettes, smoke and open flames.' },
@@ -284,7 +288,8 @@ const entries: Project[] = [
       stack: ['Laravel', 'FastAPI', 'LangGraph', 'Gemini', 'InsightFace', 'AdaFace'],
     },
     links: {},
-    cover: '/media/tel-u-cup/cover-1200.webp',
+    cover: '/media/tel-u-cup/cover-1200.webp?v=2e9a055625e0',
+    layers: { plate: '/media/tel-u-cup/cover-plate.webp?v=6f2c6a16129c', depth: '/media/tel-u-cup/cover-depth.webp?v=6f2c6a16129c' },
     media: [
       full('/media/tel-u-cup/tournament.webp', 'Tournament schedule and results with demo fixtures and scores', 1440 / 1000),
       full('/media/tel-u-cup/rag-chatbot.webp', 'Tel-U Cup AI Assistant with suggested questions about matches, scores, venues and brackets', 1440 / 1000),
@@ -321,7 +326,8 @@ const entries: Project[] = [
       stack: ['Python', 'Streamlit', 'LangGraph', 'openpyxl', 'SQLite', 'PostgreSQL'],
     },
     links: {},
-    cover: '/media/agentic-ai-kms/cover-1200.webp?v=c46bd9a767d8',
+    cover: '/media/agentic-ai-kms/cover-1200.webp?v=97c48bd95270',
+    layers: { plate: '/media/agentic-ai-kms/cover-plate.webp?v=efdfa4746dc0', depth: '/media/agentic-ai-kms/cover-depth.webp?v=efdfa4746dc0' },
     media: [
       full('/media/agentic-ai-kms/result-inspector.webp', 'Inspektor Hasil showing 10 accepted attribute mappings and 3 awaiting human review in one evaluation run', 1600 / 1100),
     ],

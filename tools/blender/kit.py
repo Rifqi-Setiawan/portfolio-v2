@@ -143,7 +143,7 @@ def picture(name, path, strength):
     m = emitter(name, (1, 1, 1), strength)
     nt = m.node_tree
     t = nt.nodes.new('ShaderNodeTexImage')
-    t.image = bpy.data.images.load(path)
+    t.image = bpy.data.images.load(screenshot(path))
     t.interpolation = 'Cubic'
     t.extension = 'EXTEND'
     nt.links.new(t.outputs[0], next(n for n in nt.nodes if n.type == 'EMISSION').inputs[0])
@@ -311,6 +311,92 @@ def tube(name, points, radius, mat, parent=None):
     return add(name, c, mat, parent)
 
 
+def screenshot(path):
+    """The repository keeps the screenshots as WebP; a PNG next to it wins."""
+    return path if os.path.exists(path) else os.path.splitext(path)[0] + '.webp'
+
+
+def box(name, x0, x1, y0, y1, z0, z1, mat, bevel=.006, parent=None):
+    me = bpy.data.meshes.new(name)
+    v = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    return smooth(add(name, me, mat, parent), bevel, 2)
+
+
+def leaf_mesh(length, width, split=0, fold=.25, droop=.35):
+    """A blade along +y, folded on its midrib; `split` cuts notches like a monstera."""
+    n = 18
+    verts, faces = [], []
+    for i in range(n + 1):
+        t = i / n
+        half = width / 2 * (math.sin(math.pi * min(1, t * 1.02) ** .72) ** .8 if 0 < t < 1 else 0)
+        if split and .2 < t < .95 and i % 3 == 0:
+            half *= 1 - split
+        z = -droop * length * t * t
+        for s in (-1, 0, 1):
+            verts.append((s * half, length * t, z + abs(s) * half * fold))
+    for i in range(n):
+        for s in (0, 1):
+            a = i * 3 + s
+            faces.append((a, a + 1, a + 4, a + 3))
+    me = bpy.data.meshes.new('leaf')
+    me.from_pydata(verts, [], faces)
+    for p in me.polygons:
+        p.use_smooth = True
+    return me
+
+
+def leaf_material(name, color, glow):
+    m = principled(name, color, .42, Coat_Weight=.2)
+    nt = m.node_tree
+    thin, mix = nt.nodes.new('ShaderNodeBsdfTranslucent'), nt.nodes.new('ShaderNodeMixShader')
+    thin.inputs[0].default_value = (*glow, 1)
+    mix.inputs[0].default_value = .42
+    nt.links.new(nt.nodes['Principled BSDF'].outputs[0], mix.inputs[1])
+    nt.links.new(thin.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes['Material Output'].inputs[0])
+    return m
+
+
+def scatter(name, shapes, places, mat, parent=None):
+    """Copies of small meshes merged into one: `places` holds (shape index, matrix)."""
+    verts, faces = [], []
+    raw = [([v.co.copy() for v in s.vertices], [tuple(p.vertices) for p in s.polygons]) for s in shapes]
+    for i, matrix in places:
+        n = len(verts)
+        verts += [matrix @ co for co in raw[i][0]]
+        faces += [tuple(n + v for v in f) for f in raw[i][1]]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    return smooth(add(name, me, mat, parent))
+
+
+def printed(name, path, rough=.8, **inputs):
+    """A lit surface with a picture on it, such as paper."""
+    m = principled(name, (1, 1, 1), rough, **inputs)
+    t = m.node_tree.nodes.new('ShaderNodeTexImage')
+    t.image = bpy.data.images.load(screenshot(path))
+    m.node_tree.links.new(t.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+
+def backdrop(name, stops, x0, x1, y, z0, z1, strength, visible_light=False):
+    """A sky or a far view: colour runs from the bottom to the top."""
+    m = emitter(name, (1, 1, 1), strength)
+    nt = m.node_tree
+    tc, sep, r = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeSeparateXYZ'), ramp(nt, stops)
+    r.color_ramp.interpolation = 'EASE'
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    nt.links.new(sep.outputs[2], r.inputs[0])
+    nt.links.new(r.outputs[0], next(n for n in nt.nodes if n.type == 'EMISSION').inputs[0])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [], [(0, 1, 2, 3)])
+    o = add(name, me, m)
+    o.visible_shadow = False
+    o.visible_diffuse = visible_light
+    return o
+
+
 # ---- devices -----------------------------------------------------------------------------------
 
 def device(build):
@@ -362,7 +448,7 @@ def laptop(image, loc, turn, open_angle=72, glow=1.):
 
 
 @device
-def phone(image, aspect, loc, turn, lean=74, glow=1.):
+def phone(image, aspect, loc, turn, lean=74, glow=1., corner=.1):
     """Origin: foot of the stand. `aspect` is height / width of the screenshot."""
     root = empty(loc, (0, 0, turn))
     metal = principled('phone frame', (.075, .075, .08), .28, 1.)
@@ -372,10 +458,24 @@ def phone(image, aspect, loc, turn, lean=74, glow=1.):
     body = empty((0, 0, .13), (lean, 0, 0), root)
     slab('phone', w + .085, h + .085, .07, .15, metal, body, (0, h / 2 + .043, -.075), bevel=.022)
     slab('phone glass', w + .06, h + .06, .005, .138, principled('phone glass', (.004, .004, .005), .07), body, (0, h / 2 + .043, -.006), bevel=.002)
-    sheet('phone screen', w, h, .1, picture('phone picture', image, glow), body, (0, h / 2 + .043, .0008))
+    sheet('phone screen', w, h, corner, picture('phone picture', image, glow), body, (0, h / 2 + .043, .0008))
     slab('stand foot', .98, .8, .035, .1, stand, root, (0, .24, 0), bevel=.012)
     slab('stand lip', .98, .1, .13, .045, stand, root, (0, -.085, .0), bevel=.014)
     slab('stand back', .5, 1.1, .035, .08, stand, empty((0, .02, .05), (lean, 0, 0), root), (0, .55, -.13), bevel=.01)
+    return root
+
+
+@device
+def monitor(image, aspect, loc, turn, width=3., glow=1.):
+    """A slim field monitor on a foot. `aspect` is height / width of its picture."""
+    root = empty(loc, (0, 0, turn))
+    shell = principled('monitor shell', (.022, .023, .025), .42)
+    h = width * aspect
+    slab('monitor foot', width * .42, .8, .05, .08, shell, root, (0, .1, 0), bevel=.014)
+    slab('monitor neck', .34, .12, .5, .04, shell, root, (0, .3, .03), bevel=.014)
+    body = empty((0, .16, .3), (84, 0, 0), root)
+    slab('monitor', width + .14, h + .14, .11, .07, shell, body, (0, h / 2 + .07, -.12), bevel=.02)
+    sheet('monitor screen', width, h, .02, picture('monitor picture', image, glow), body, (0, h / 2 + .07, .0008))
     return root
 
 
@@ -414,7 +514,7 @@ def camera(loc, target, lens, focus, fstop):
     c = bpy.data.cameras.new('camera')
     o = add('camera', c, None, None, loc)
     aim(o, target)
-    c.lens = lens
+    c.lens, c.clip_end = lens, 4000
     c.dof.use_dof = True
     c.dof.aperture_fstop = fstop
     c.dof.aperture_blades = 0

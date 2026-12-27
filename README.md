@@ -29,9 +29,11 @@ Edit deskripsi proyek dan profil di `src/content/`. Gambar proyek dan diagram ad
 Cover berlapis dirender dengan Blender 5.2 LTS, lalu dikemas menjadi WebP:
 
 ```sh
-COVER_TEXTURES=<folder screenshot> blender -b --factory-startup -P tools/blender/dapur_manis.py -- <folder render>
+COVER_TEXTURES=tools/blender/textures blender -b --factory-startup -P tools/blender/dapur_manis.py -- <folder render>
 node scripts/pack-cover.mjs <folder render> dapur-manis
 ```
+
+Tiap project punya scene sendiri di `tools/blender/`, dengan nama file sesuai slug-nya. Screenshot untuk layarnya ada di `tools/blender/textures/`; data pasien di dasbor WellMom sengaja disamarkan.
 
 Tambahkan `--draft` di akhir perintah pertama untuk render cepat. Perintah kedua mencetak baris `cover` dan `layers` untuk `src/content/projects.ts`, dan gagal kalau file melebihi batas ukuran.
 

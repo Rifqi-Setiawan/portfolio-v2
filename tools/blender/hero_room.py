@@ -41,13 +41,6 @@ cream = principled('cream', (.5, .4, .28), .6)
 dark = principled('dark', (.012, .01, .009), .5)
 
 
-def box(name, x0, x1, y0, y1, z0, z1, mat, bevel=.006, parent=None):
-    me = bpy.data.meshes.new(name)
-    v = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    return smooth(add(name, me, mat, parent), bevel, 2)
-
-
 # ---- shell ----
 y, row = -5.4, 0
 while y < BACK:
@@ -99,41 +92,6 @@ sky.visible_shadow = sky.visible_diffuse = False
 
 
 # ---- plants ----
-def leaf_mesh(length, width, split=0, fold=.25, droop=.35):
-    """A blade along +y, folded on its midrib; `split` cuts notches like a monstera."""
-    n = 18
-    verts, faces = [], []
-    for i in range(n + 1):
-        t = i / n
-        half = width / 2 * (math.sin(math.pi * min(1, t * 1.02) ** .72) ** .8 if 0 < t < 1 else 0)
-        if split and .2 < t < .95 and i % 3 == 0:
-            half *= 1 - split
-        z = -droop * length * t * t
-        for s in (-1, 0, 1):
-            verts.append((s * half, length * t, z + abs(s) * half * fold))
-    for i in range(n):
-        for s in (0, 1):
-            a = i * 3 + s
-            faces.append((a, a + 1, a + 4, a + 3))
-    me = bpy.data.meshes.new('leaf')
-    me.from_pydata(verts, [], faces)
-    for p in me.polygons:
-        p.use_smooth = True
-    return me
-
-
-def leaf_material(name, color, glow):
-    m = principled(name, color, .42, Coat_Weight=.2)
-    nt = m.node_tree
-    thin, mix = nt.nodes.new('ShaderNodeBsdfTranslucent'), nt.nodes.new('ShaderNodeMixShader')
-    thin.inputs[0].default_value = (*glow, 1)
-    mix.inputs[0].default_value = .42
-    nt.links.new(nt.nodes['Principled BSDF'].outputs[0], mix.inputs[1])
-    nt.links.new(thin.outputs[0], mix.inputs[2])
-    nt.links.new(mix.outputs[0], nt.nodes['Material Output'].inputs[0])
-    return m
-
-
 greens = [leaf_material('leaf a', (.03, .055, .016), (.2, .19, .035)), leaf_material('leaf b', (.042, .068, .022), (.25, .2, .04)),
           leaf_material('leaf c', (.024, .042, .016), (.15, .14, .03))]
 

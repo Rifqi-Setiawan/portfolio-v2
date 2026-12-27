@@ -11,10 +11,9 @@ describe('content', () => {
     expect(content.projects.map((p) => p.slug)).toEqual(slugs);
   });
 
-  it('keeps every layered cover versioned and within the weight budget', () => {
-    const rendered = content.projects.filter(p => p.layers);
-    expect(rendered.map(p => p.slug)).toContain('dapur-manis');
-    for (const p of rendered) {
+  it('keeps every cover layered, versioned and within the weight budget', () => {
+    for (const p of content.projects) {
+      expect(p.layers, p.slug).toBeDefined();
       const file = (url: string) => readFileSync(`public${url.split('?')[0]}`);
       const plate = file(p.layers!.plate), depth = file(p.layers!.depth);
       const revision = createHash('sha256').update(plate).update(depth).digest('hex').slice(0, 12);
@@ -25,7 +24,7 @@ describe('content', () => {
     }
   });
 
-  it.each(['dapur-manis', 'tig-recruitment', 'agentic-ai-kms', 'tribunpass'])('versions both %s cover URLs when either image changes', slug => {
+  it.each(content.projects.map(p => p.slug))('versions both %s cover URLs when either image changes', slug => {
     const project = bySlug(slug);
     const paths = [1200, 2000].map(width => `/media/${slug}/cover-${width}.webp`);
     const hash = createHash('sha256');
