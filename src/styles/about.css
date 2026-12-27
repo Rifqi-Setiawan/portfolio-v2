@@ -6,7 +6,7 @@
 .about__stage { position: absolute; inset: 0; pointer-events: none; }
 :is(.about-still, html:has(.stage--lost)) .about__stage { background-color: var(--bg); }
 :is(.about-still, html:has(.stage--lost)) .about__stage::before, :is(.about-still, html:has(.stage--lost)) .about__stage::after {
-  content: ''; position: absolute; inset: 0; background: url('/scenes/about/photo.webp?v=beb5a0eaab96') no-repeat;
+  content: ''; position: absolute; inset: 0; background: url('/scenes/about/photo.webp?v=ed8c4936086d') no-repeat;
   background-size: cover; background-position: calc(50% - 10.5vw) calc(50% - 4.55svh);
 }
 :is(.about-still, html:has(.stage--lost)) .about__stage::before { clip-path: inset(0 59.4% 0 0); }

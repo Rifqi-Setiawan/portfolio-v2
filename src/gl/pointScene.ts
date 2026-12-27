@@ -456,9 +456,10 @@ export async function createPointScene(
       // Behind the work the picture is flat and blurred: layers that arrive there wait without redrawing it.
       if (R >= ROOM.flatAt) roomAmount = wanted;
       else roomAmount = wanted > roomAmount ? Math.min(1, roomAmount + dt / ROOM.arrive) : Math.max(wanted, roomAmount - dt / ROOM.arrive);
-      const depthAmount = smooth(roomAmount) * (1 - smooth(clamp01(R / ROOM.flatAt)));
+      // About takes over from the hero flat and still, and turns once it has opened.
+      const depthAmount = smooth(roomAmount) * (1 - smooth(clamp01(R / ROOM.flatAt))) * framing;
       const par = MathUtils.lerp(cameraReach(base, p.camera.parallax, depthAmount), p.recede.parallax * .025 * base, R)
-        * (1 - approach) * (1 - windowAmount);
+        * (1 - approach) * (1 - windowAmount) * framing;
       const lookX = follow.x - depthAmount * ROOM.sweep * (1 - P); // the room swings into place as the photograph lands
       // Aim just below the seated portrait's eyes so they line up with the
       // unsplit close-up photograph during the cut.
@@ -568,7 +569,7 @@ export async function createPointScene(
     get shift() { return { x: roomUniforms.uShift.value.x, y: roomUniforms.uShift.value.y }; },
     async addRoom(base, revision) {
       try {
-        const layers = await loadRoomLayers(stage, base, revision, opts.mobile, lifetime.signal);
+        const layers = await loadRoomLayers(stage, base, revision, !opts.mobile && !opts.splitPortrait, lifetime.signal);
         if (disposed) { layers.plate.dispose(); layers.layers.dispose(); layers.front?.dispose(); return false; }
         room = layers;
         roomUniforms.tPlate.value = room.plate;
@@ -577,7 +578,7 @@ export async function createPointScene(
         if (active && u.uRecede.value < ROOM.flatAt) stage.requestRender();
         return true;
       } catch (error) {
-        if (!disposed && !stage.signal.aborted) console.warn('[stage] the hero stays flat', error);
+        if (!disposed && !stage.signal.aborted) console.warn('[stage] the picture stays flat', error);
         return false;
       }
     },

@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import type { Director } from '../core/director';
 import { SD } from '../core/timings';
 import { gooIn, gooOut } from '../fx/goo';
+import { isNarrow } from '../core/motion';
 import type { State } from '../core/routes';
 import type { PointScene } from '../gl/pointScene';
 
@@ -85,6 +86,7 @@ export function initHero(
     const route = director.state.kind;
     const nx = e.clientX / innerWidth * 2 - 1, ny = 1 - e.clientY / innerHeight * 2;
     if (route === 'hero' || route === 'portfolio') getScene('hero')?.setPointer(nx, ny);
+    else if (route === 'about' && !isNarrow()) getScene('about')?.setPointer(nx, ny);
     if (route === 'hero' || route === 'about') getScene(route)?.paintTrail(nx, ny);
   }, { passive: true });
 }

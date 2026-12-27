@@ -57,3 +57,28 @@ test.describe('phone', () => {
     expect(requests.some(url => url.includes('/scenes/hero/front.webp'))).toBe(false);
   });
 });
+
+type AboutApp = { scenes: { about?: { shift: { x: number; y: number }; u: { uSplit: { value: number } } } } };
+const aboutShift = (page: Page) => page.evaluate(() => (window as unknown as { __app: AboutApp }).__app.scenes.about!.shift);
+
+test('the About portrait turns with the pointer and comes to rest for the way back', async ({ page }) => {
+  await page.goto('/about?speed=10');
+  await expect(page.locator('html')).not.toHaveClass(/is-intro/);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __app: AboutApp }).__app.scenes.about?.u.uSplit.value)).toBe(1);
+  await expect.poll(async () => { await page.mouse.move(1500, 200); return (await aboutShift(page)).x; }).toBeGreaterThan(.02);
+  await page.mouse.move(20, 200);
+  await expect.poll(async () => (await aboutShift(page)).x).toBeLessThan(-.02);
+  await page.getByRole('link', { name: 'Contacts' }).first().click();
+  await expect(page).toHaveURL(/\/contacts/);
+  await expect.poll(async () => Math.abs((await aboutShift(page)).x)).toBeLessThan(1e-6);
+});
+
+test('a phone keeps the single About picture', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => { if (/about\/(plate|layers|front)/.test(request.url())) requests.push(request.url()); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/about?speed=10');
+  await expect(page.locator('html')).not.toHaveClass(/is-intro/);
+  await page.waitForTimeout(1500);
+  expect(requests).toEqual([]);
+});

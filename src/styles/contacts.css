@@ -19,7 +19,7 @@ html[data-state='contacts'] .contacts { pointer-events: auto; }
 .contacts__portrait { position: relative; width: 100%; aspect-ratio: var(--eyes-aspect); transform-origin: center; }
 .contacts__portrait::before, .contacts__tone, .contacts__eyes, .contacts__corners { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 :is(html[data-state='contacts'], .is-contact-overlay) .contacts__portrait:not(:has(.contacts__tone[data-ready]))::before {
-  content: ''; background: url('/scenes/about/photo.webp?v=beb5a0eaab96') var(--eyes-background) no-repeat;
+  content: ''; background: url('/scenes/about/photo.webp?v=ed8c4936086d') var(--eyes-background) no-repeat;
   filter: grayscale(1) contrast(.82); opacity: calc(.72 * var(--eyes-tone, 0)); mix-blend-mode: multiply;
   mask-image: radial-gradient(circle, #000 .65px, transparent 1.1px), linear-gradient(90deg, transparent 7%, black 24% 76%, transparent 93%);
   mask-size: 2px 2px, 100% 100%; mask-composite: intersect;

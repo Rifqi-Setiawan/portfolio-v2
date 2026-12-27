@@ -2,7 +2,7 @@ import { LinearFilter, LinearMipmapLinearFilter, NoColorSpace, SRGBColorSpace, T
 import { LOAD_TIMEOUT, ROOM } from '../core/timings';
 import type { Stage } from './stage';
 
-/** Files written by scripts/pack-hero.mjs. The first row of each texture is the top of the picture. */
+/** Files written by scripts/pack-hero.mjs and scripts/pack-about.mjs. The first row of each texture is the top of the picture. */
 export type RoomLayers = { plate: Texture; layers: Texture; front: Texture | null };
 
 /** How far the camera moves for a pointer at the screen edge, at `base` from the picture. */
@@ -17,7 +17,7 @@ export function roomShift(camera: { x: number; y: number }, distance: number, as
 }
 
 export async function loadRoomLayers(
-  stage: Stage, base: string, revision: string, mobile: boolean, signal: AbortSignal,
+  stage: Stage, base: string, revision: string, foreground: boolean, signal: AbortSignal,
 ): Promise<RoomLayers> {
   const timed = AbortSignal.any([signal, AbortSignal.timeout(LOAD_TIMEOUT * 1000)]);
   const bitmaps: ImageBitmap[] = [], textures: Texture[] = [];
@@ -30,7 +30,7 @@ export async function loadRoomLayers(
   };
   try {
     const [plate, layers, front] = await Promise.all([
-      load('plate', 'default'), load('layers', 'none'), mobile ? null : load('front', 'default'),
+      load('plate', 'default'), load('layers', 'none'), foreground ? load('front', 'default') : null,
     ]);
     const upload = async (bitmap: ImageBitmap, picture: boolean) => {
       const texture = new Texture(bitmap);
