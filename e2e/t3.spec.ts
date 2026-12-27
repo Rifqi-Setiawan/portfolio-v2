@@ -11,7 +11,7 @@ async function settled(page: Page) {
     return { duration: app.director.lastDuration, plane };
   });
 }
-const firstCard = '[data-work="tribunpass"] a';
+const firstCard = '[data-work="dapur-manis"] a';
 test('case dimming grades the retained room and settles its final frame', async ({ page }) => {
   await page.goto('/portfolio?speed=10');
   await expect(page.locator('html')).not.toHaveClass(/is-intro/);
@@ -45,12 +45,12 @@ test('keyboard opens the centre plane into the lead image and Escape returns to 
   for (let i = 0; i < 20 && !await card.evaluate(el => el === document.activeElement); i++) await page.keyboard.press('Tab');
   await expect(card).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/work\/tribunpass$/);
+  await expect(page).toHaveURL(/\/work\/dapur-manis$/);
   const { duration, plane } = await settled(page);
   expect(duration).toBeCloseTo(.9, 2);
-  await expect(page.locator('html')).toHaveAttribute('data-palette','tribunpass');
-  const entry = page.locator('[data-case="tribunpass"]');
-  await expect(entry.locator('.case__count')).toHaveText('01 / 05');
+  await expect(page.locator('html')).toHaveAttribute('data-palette','dapur-manis');
+  const entry = page.locator('[data-case="dapur-manis"]');
+  await expect(entry.locator('.case__count')).toHaveText('01 / 07');
   expect(await entry.locator('.case__panel').evaluate(el => el.contains(document.activeElement))).toBe(true);
   const box = await entry.locator('.case__media li').first().boundingBox();
   expect(box).toBeTruthy();
@@ -72,18 +72,18 @@ test('keyboard opens the centre plane into the lead image and Escape returns to 
 });
 
 test('next project crossfades the panel in place', async ({page}) => {
-  await page.goto('/work/tribunpass?speed=10');
+  await page.goto('/work/dapur-manis?speed=10');
   await expect(page.locator('html')).not.toHaveClass(/is-intro/);
   await settled(page);
-  const next = page.locator('[data-case="tribunpass"] .case__count [rel=next]');
+  const next = page.locator('[data-case="dapur-manis"] .case__count [rel=next]');
   const href = await next.getAttribute('href');
   await next.click();
   await expect(page).toHaveURL(new RegExp(href+'$'));
   expect((await settled(page)).duration).toBeCloseTo(.85,2);
   const entry = page.locator('.case__entry:not([hidden])');
-  await expect(entry.locator('.case__count')).toHaveText('02 / 05');
+  await expect(entry.locator('.case__count')).toHaveText('02 / 07');
   await entry.locator('.case__count [rel=prev]').click();
-  await expect(page).toHaveURL(/\/work\/tribunpass$/);
+  await expect(page).toHaveURL(/\/work\/dapur-manis$/);
   expect((await settled(page)).duration).toBeCloseTo(.85,2);
 });
 

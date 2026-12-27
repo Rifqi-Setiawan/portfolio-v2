@@ -17,7 +17,7 @@ describe('cylindrical carousel', () => {
   });
   it('reflows filtered cards across two grid columns', () => {
     expect(filteredIndices(projects, 'backend').map(i => projects[i].slug))
-      .toEqual(['tribunpass', 'wellmom', 'tel-u-cup']);
+      .toEqual(['dapur-manis', 'tig-recruitment', 'tribunpass', 'wellmom', 'tel-u-cup']);
     expect(filteredIndices(projects, 'data').map(i => projects[i].slug)).toEqual(['agentic-ai-kms']);
     expect(gridPose(0,2,200,100,10).y).toBe(gridPose(1,2,200,100,10).y);
     expect(gridPose(2,2,200,100,10).x).toBe(gridPose(0,2,200,100,10).x);

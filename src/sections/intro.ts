@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { isReduced } from '../core/motion';
-import { introTiming, NM, SD } from '../core/timings';
+import { INTRO, introTiming, NM, SD } from '../core/timings';
 import { gooIn, gooOut } from '../fx/goo';
 import type { PointScene } from '../gl/pointScene';
 import type { Preset } from '../gl/preset';
@@ -15,19 +15,59 @@ function mark(phase: string): void {
 
 let loaderReveal: gsap.core.Animation | undefined;
 
-/** Called as soon as fonts are ready, while the point cloud may still be sampling. */
+let startReveal: (() => void) | undefined;
+
+/**
+ * Called as soon as fonts are ready, before the main bundle and while the point cloud may still be sampling.
+ * The title stays hidden until `releaseLoader` reports the main-thread prewarm done (or `titleWait` passes),
+ * so its liquid reveal is drawn whole by the WebGL ink instead of stalling or changing renderer halfway.
+ */
 export function beginLoader(): gsap.core.Animation {
   if (loaderReveal) return loaderReveal;
   const title = loaderWords();
   document.body.style.visibility = 'visible';
-  mark('title-in');
-  loaderReveal = isReduced()
-    ? gsap.fromTo(title, { opacity: 0 }, { opacity: 1, duration: SD.in })
-    : gooIn(title);
-  return loaderReveal;
+  if (isReduced()) {
+    mark('title-in');
+    return loaderReveal = gsap.fromTo(title, { opacity: 0 }, { opacity: 1, duration: SD.in });
+  }
+  const reveal = gooIn(title, { duration: INTRO.titleIn, stagger: INTRO.titleStagger, rise: INTRO.titleRise, ease: INTRO.titleEase });
+  reveal.pause();
+  const fallback = gsap.delayedCall(INTRO.titleWait, () => startReveal?.());
+  startReveal = () => {
+    startReveal = undefined;
+    fallback.kill();
+    mark('title-in');
+    // Scene work still shares the main thread; a stalled frame pauses the reveal rather than skipping ahead.
+    gsap.ticker.lagSmoothing(80, 16);
+    reveal.eventCallback('onComplete', () => gsap.ticker.lagSmoothing(500, 33));
+    reveal.play();
+  };
+  return loaderReveal = reveal;
+}
+
+/** True while the loader title is hidden, waiting for `releaseLoader`. */
+export function loaderHeld(): boolean {
+  return !!startReveal;
+}
+
+/**
+ * Starts the held title reveal once `ready` settles (immediately without it). Resolves when the title reads,
+ * `titleSettle` into its reveal.
+ */
+export function releaseLoader(ready?: PromiseLike<unknown>): Promise<void> {
+  const reveal = beginLoader();
+  if (!ready) startReveal?.();
+  else void Promise.resolve(ready).finally(() => startReveal?.());
+  return new Promise(resolve => {
+    const at = reveal.duration() * INTRO.titleSettle;
+    if (reveal.time() >= at) resolve();
+    else if (reveal instanceof gsap.core.Timeline) reveal.call(resolve, undefined, at);
+    else void reveal.then(() => resolve());
+  });
 }
 
 export function finishIntro(): void {
+  gsap.ticker.lagSmoothing(500, 33);
   document.body.style.visibility = 'visible';
   document.documentElement.classList.remove('is-intro', 'has-intro-particles');
 }

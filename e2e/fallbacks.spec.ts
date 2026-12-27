@@ -103,10 +103,10 @@ test('portrait mobile stacks hero and case in reading order, landscape shows tur
     const caption = page.locator('.works__caption');
     await expect(filters.getByRole('button').first()).toHaveCSS('opacity', '1');
     await expect(caption.locator('.works__title')).toHaveCSS('opacity', '1');
-    await expect(caption).toContainText('TribunPass');
+    await expect(caption).toContainText('Dapur Manis');
     await expect(filters).toBeInViewport({ ratio: 1 });
     await expect(caption).toBeInViewport({ ratio: 1 });
-    const card = (await page.locator('[data-work=tribunpass] a').boundingBox())!;
+    const card = (await page.locator('[data-work=dapur-manis] a').boundingBox())!;
     const bar = (await filters.boundingBox())!;
     const label = (await caption.boundingBox())!;
     expect(card.width).toBeGreaterThan(390 * .6);

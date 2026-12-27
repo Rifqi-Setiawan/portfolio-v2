@@ -174,9 +174,9 @@ function opacityOnly(targets: Element | Element[], visible: boolean, delay: numb
 
 export function gooIn(
   targets: Element | Element[],
-  opts: { delay?: number; stagger?: number; duration?: number } = {},
+  opts: { delay?: number; stagger?: number; duration?: number; rise?: number; ease?: string } = {},
 ): gsap.core.Timeline {
-  const { delay = 0, stagger = SD.stagger, duration = SD.in } = opts;
+  const { delay = 0, stagger = SD.stagger, duration = SD.in, rise = SD.rise, ease = 'gooOut' } = opts;
   if (isReduced()) return opacityOnly(targets, true, delay);
   const tl = gsap.timeline();
   list(targets).forEach((el, i) => {
@@ -184,15 +184,15 @@ export function gooIn(
     const s = begin(el);
     // Fresh start: hide immediately (no flash before the stagger slot). Interrupt: continue from live values.
     if (!s.active) {
-      gsap.set(el, { opacity: 0, y: `${SD.rise}em` });
+      gsap.set(el, { opacity: 0, y: `${rise}em` });
       apply(el, 1);
     }
     s.active = true;
     el.classList.remove('is-in');
     const p = { l: s.liquid };
     s.tweens.push(
-      tl.to(p, { l: 0, duration, ease: 'gooOut', onUpdate: () => apply(el, p.l) }, at),
-      tl.to(el, { opacity: 1, y: '0em', duration, ease: 'gooOut' }, at),
+      tl.to(p, { l: 0, duration, ease, onUpdate: () => apply(el, p.l) }, at),
+      tl.to(el, { opacity: 1, y: '0em', duration, ease }, at),
       tl.call(
         () => {
           apply(el, 0);

@@ -12,7 +12,7 @@ import { createPointScene, preparePointPrograms, type PointScene } from './gl/po
 import { parsePreset } from './gl/preset';
 import { isNarrow, motionMode } from './core/motion';
 import { NAV_COLOR, XU } from './core/timings';
-import { beginLoader, playIntro, finishIntro } from './sections/intro';
+import { releaseLoader, playIntro, finishIntro } from './sections/intro';
 import { initHero } from './sections/hero';
 import { createCarousel, type Carousel } from './gl/carousel';
 import { initPortfolio } from './sections/portfolio';
@@ -149,20 +149,25 @@ const contactMotion = registerContactTransitions(director, prepareBackdrop, load
 }, portfolioCarousel);
 initContacts(content.profile);
 
-async function prepareLoader(opened: Opened): Promise<void> {
+/**
+ * Starts the boot prewarm. `quick` settles once the main-thread work (title ink, shader links, goo rasters)
+ * is done, so the loader title can rise without competing with it; `all` also waits for the scenes and covers.
+ */
+function prepareLoader(opened: Opened): { quick: Promise<unknown>; all: Promise<void> } {
   const live = stage;
-  if (!live) return;
+  if (!live) return { quick: Promise.resolve(), all: Promise.resolve() };
   // A shared case must be readable before it requests the heavy scene images.
   // The programs can link with the same materials independently of those images.
   const portraits = opened === 'case' ? preparePointPrograms(live) : Promise.all([loadScene('hero'), loadScene('about')]);
   const strip = portfolioCarousel();
-  const jobs = await Promise.allSettled([
-    portraits, strip.preparePrograms(), strip.prepareCovers(), filmTitles?.prepared, prepareGooRasters(live.signal),
-  ]);
-  for (const job of jobs) {
-    if (job.status === 'rejected' && !live.signal.aborted) console.warn('[stage] optional prewarm failed', job.reason);
-  }
-  live.startQualityMeasurement();
+  const light = [strip.preparePrograms(), filmTitles?.prepared, prepareGooRasters(live.signal)];
+  const all = Promise.allSettled([portraits, strip.prepareCovers(), ...light]).then(jobs => {
+    for (const job of jobs) {
+      if (job.status === 'rejected' && !live.signal.aborted) console.warn('[stage] optional prewarm failed', job.reason);
+    }
+    live.startQualityMeasurement();
+  });
+  return { quick: Promise.allSettled(light), all };
 }
 
 if (import.meta.env.VITE_EXPOSE_APP === '1') {
@@ -190,7 +195,8 @@ function paintCaseBackdrop(): Promise<PointScene | null> {
 
 async function bootFor(opened: Opened): Promise<void> {
   if (opened === 'hero') {
-    await Promise.all([beginLoader(), prepareLoader(opened)]);
+    const prepared = prepareLoader(opened);
+    await Promise.all([releaseLoader(prepared.quick), prepared.all]);
     const hero = scenes.hero ?? null;
     const intro = playIntro(hero, hero?.preset ?? parsePreset({}));
     if (import.meta.env.VITE_EXPOSE_APP === '1') {
@@ -205,7 +211,7 @@ async function bootFor(opened: Opened): Promise<void> {
     const { slug } = director.state;
     host.classList.add('has-case-poster');
     showCase(slug, { deferMedia: true });
-    await directLoader(prepareLoader(opened));
+    await directLoader(prepareLoader(opened).all);
     await enterCase(slug, mode === 'full');
     finishIntro();
     // Allow a presented, readable panel before the worker or depth image is requested.
@@ -215,7 +221,7 @@ async function bootFor(opened: Opened): Promise<void> {
     return;
   }
   const kind = opened === 'about' || opened === 'contacts' ? 'about' : 'hero';
-  await directLoader(prepareLoader(opened));
+  await directLoader(prepareLoader(opened).all);
   const scene = scenes[kind] ?? null;
   selectScene(kind);
   if (opened === 'about') {

@@ -3,15 +3,15 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { content } from '../../src/content';
 
-const slugs = ['tribunpass', 'wellmom', 'smokeguard', 'tel-u-cup', 'agentic-ai-kms'];
+const slugs = ['dapur-manis', 'tig-recruitment', 'tribunpass', 'wellmom', 'smokeguard', 'tel-u-cup', 'agentic-ai-kms'];
 const bySlug = (s: string) => content.projects.find((p) => p.slug === s)!;
 
 describe('content', () => {
-  it('has five projects in portfolio order', () => {
+  it('has seven projects in portfolio order', () => {
     expect(content.projects.map((p) => p.slug)).toEqual(slugs);
   });
 
-  it.each(['agentic-ai-kms', 'tribunpass'])('versions both %s cover URLs when either image changes', slug => {
+  it.each(['dapur-manis', 'tig-recruitment', 'agentic-ai-kms', 'tribunpass'])('versions both %s cover URLs when either image changes', slug => {
     const project = bySlug(slug);
     const paths = [1200, 2000].map(width => `/media/${slug}/cover-${width}.webp`);
     const hash = createHash('sha256');
@@ -35,6 +35,8 @@ describe('content', () => {
 
   it('categories match spec', () => {
     const expected: Record<string, string[]> = {
+      'dapur-manis': ['backend', 'ai'],
+      'tig-recruitment': ['backend', 'ai'],
       tribunpass: ['backend'],
       wellmom: ['backend', 'ai'], smokeguard: ['ai'], 'tel-u-cup': ['backend', 'ai'],
       'agentic-ai-kms': ['ai', 'data'],
@@ -44,6 +46,8 @@ describe('content', () => {
 
   it('palettes match asset table', () => {
     const expected: Record<string, [string, string, string]> = {
+      'dapur-manis': ['#e8dccb', '#21170f', '#9a5a22'],
+      'tig-recruitment': ['#d6d9de', '#151a21', '#34508f'],
       tribunpass: ['#d8dccb', '#16201a', '#2f6b3a'],
       wellmom: ['#e6d6cf', '#22191a', '#b24a6b'],
       smokeguard: ['#ddd0c8', '#1d1716', '#c0351f'],

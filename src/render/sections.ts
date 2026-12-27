@@ -159,7 +159,6 @@ function about(c: SiteContent): string {
       <h2 class="about__title"><span class="about__line" data-goo>${h(a.title[0])}</span> <span class="about__line" data-goo>${h(a.title[1])}</span></h2>
       <div class="about__lead" data-about-fade>
         <p>${h(a.lead)}</p>
-        <span class="about__signature" aria-hidden="true"></span>
       </div>
       <div class="about__block about__numbers" data-about-fade>${label('Numbers')}${a.numbers.map((n) => `<div class="about__stat"><strong data-odometer="${h(n.value)}">${h(n.value)}</strong><span>${h(n.label)}</span></div>`).join('')}</div>
       <div class="about__block about__items" data-about-fade>${label('What I do')}${a.doing.map((d) => `<div class="about__item"><span class="about__num">${h(d.num)}</span><h3 class="about__name">${h(d.name)}</h3><p>${h(d.body)}</p></div>`).join('')}</div>

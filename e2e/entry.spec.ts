@@ -72,7 +72,7 @@ test('direct portfolio enters the carousel without revealing hero type', async (
   await page.goto(entryUrl('/portfolio'));
   await expect(page.locator('html')).not.toHaveClass(/is-intro/);
   await expect(page.locator('.works__caption')).toBeVisible();
-  await expect(page.locator('[data-work="tribunpass"].is-active a')).toBeInViewport();
+  await expect(page.locator('[data-work="dapur-manis"].is-active a')).toBeInViewport();
   if (!onStaging()) {
     expect(await page.evaluate(() => (window as unknown as { __app: App }).__app.carousel?.presence)).toBe(1);
   }

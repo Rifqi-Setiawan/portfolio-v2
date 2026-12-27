@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { SD } from '../src/core/timings';
+import { INTRO } from '../src/core/timings';
 
 test('the intro locks navigation, finishes its authored sequence and reveals the hero', async ({ page }) => {
   let releaseDepth!: () => void;
@@ -40,10 +40,11 @@ test('the intro locks navigation, finishes its authored sequence and reveals the
     marks: performance.getEntriesByType('mark').map(event => event.name).filter(name => name.startsWith('intro:')),
   }));
   const nameWords = await page.locator('.preloader [data-goo]').count();
-  const fullDuration = SD.in + SD.stagger * (nameWords - 1) + timeline.seconds;
+  // The particle intro starts once the title reads, `titleSettle` into its reveal.
+  const fullDuration = (INTRO.titleIn + INTRO.titleStagger * (nameWords - 1)) * INTRO.titleSettle + timeline.seconds;
   expect(fullDuration).toBeGreaterThanOrEqual(4.5);
   expect(fullDuration).toBeLessThanOrEqual(6.5);
-  expect(timeline.labels.dust).toBeGreaterThanOrEqual(1.2);
+  expect(timeline.labels.dust).toBeGreaterThanOrEqual(INTRO.warmup);
   expect(timeline.labels.photo - timeline.labels.portrait).toBeGreaterThanOrEqual(.6);
   expect(timeline.labels['name-out']).toBeGreaterThan(timeline.labels.photo + (timeline.labels['photo-in'] - timeline.labels.photo) / 2);
   expect(timeline.labels['hero-words'] - timeline.labels['name-out']).toBeCloseTo(.3, 4);

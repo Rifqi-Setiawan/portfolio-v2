@@ -8,7 +8,7 @@ import './styles/contacts.css';
 import './styles/overlay.css';
 import { withTimeout } from './core/load';
 import { LOAD_TIMEOUT } from './core/timings';
-import { beginLoader } from './sections/intro';
+import { beginLoader, loaderHeld } from './sections/intro';
 
 async function waitForNamePaint(): Promise<void> {
   const paint = 'first-contentful-paint';
@@ -40,7 +40,8 @@ async function start(): Promise<void> {
     document.body.inert = true;
     await withTimeout(document.fonts.ready, LOAD_TIMEOUT).catch(() => undefined);
     beginLoader();
-    await waitForNamePaint();
+    // A held title paints nothing yet; it rises once main has done its own prewarm.
+    if (!loaderHeld()) await waitForNamePaint();
   }
   try {
     await import('./main');

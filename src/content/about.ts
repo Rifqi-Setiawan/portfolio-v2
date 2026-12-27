@@ -12,7 +12,7 @@ export const about: AboutContent = {
   ],
   doing: [
     { num: '01', name: 'Backend & APIs', body: 'Clear data models, input validation and tests behind every endpoint, in Go, Python and Node.js.' },
-    { num: '02', name: 'Data engineering', body: 'Lakehouse pipelines with DuckDB and dbt, with quality gates before anything is published.' },
+    { num: '02', name: 'Data engineering', body: 'Lakehouse pipelines with dbt, with quality gates before anything is published.' },
     { num: '03', name: 'Applied & agentic AI', body: 'AI that fits a working product, with human review where automated decisions need oversight.' },
     { num: '04', name: 'QA automation', body: 'API and microservice test suites in Katalon Studio and Groovy, covering auth, status codes and negative cases.' },
   ],
@@ -31,6 +31,7 @@ export const about: AboutContent = {
     },
   ],
   awards: [
+    { title: 'Top 10 Finalist, ITB Agentic AI Hackathon', issuer: 'Institut Teknologi Bandung', year: 2026, kind: 'award' },
     { title: '1st Place, Innovillage 2025 (Social Tech Innovation)', issuer: 'Innovillage / Telkom Indonesia', year: 2025, kind: 'award' },
     { title: '1st Place, ADIKARA Innovation Division', issuer: 'ADIKARA National Competition', year: 2025, kind: 'award' },
     { title: '1st Place, Digiwar #1 Computer Vision', issuer: 'Digiwar Hackathon', year: 2025, kind: 'award' },
@@ -41,8 +42,8 @@ export const about: AboutContent = {
   ],
   stack: [
     'Python', 'Go', 'TypeScript', 'JavaScript', 'Java', 'PHP', 'FastAPI', 'Flask', 'Node JS', 'Laravel',
-    'Next JS', 'React JS', 'Flutter', 'PostgreSQL', 'MySQL', 'Supabase', 'Prisma', 'DuckDB', 'dbt', 'Docker',
-    'Tailwind CSS', 'Shadcn UI', 'Katalon Studio', 'Groovy', 'k6', 'Postman', 'Git', 'GitHub', 'Vercel', 'Cloudflare', 'Figma',
+    'Next JS', 'React JS', 'Flutter', 'PostgreSQL', 'MySQL', 'Supabase', 'dbt', 'Docker',
+    'Tailwind CSS', 'Katalon Studio', 'Groovy', 'Postman', 'Git', 'GitHub', 'Cloudflare', 'Figma',
   ],
   motto: { dim: "Open to software and AI engineering roles.", strong: "Let's build useful software." },
   cta: "Something to build? Let's make it work.",

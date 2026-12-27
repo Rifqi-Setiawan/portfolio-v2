@@ -3,8 +3,129 @@ import type { Media, Project } from './types';
 const full = (src: string, alt: string, aspect = 16 / 9): Media => ({ span: 'full', aspect, src, alt });
 
 const TRIBUN = 'https://github.com/Rifqi-Setiawan/platform-ticketing';
+const KUE = 'https://github.com/Rifqi-Setiawan/Customer-Service-UMKM';
 
 const entries: Project[] = [
+  {
+    slug: 'dapur-manis',
+    title: 'Dapur Manis',
+    subtitle: 'AI customer service for a bakery',
+    year: 2026,
+    categories: ['backend', 'ai'],
+    palette: { bg: '#e8dccb', fg: '#21170f', accent: '#9a5a22' },
+    headline: { dim: 'Answer every buyer from real stock, ', strong: 'and let only the buyer place the order.' },
+    about:
+      'AI customer service for a home bakery on the web and WhatsApp. It answers from live stock and capacity, drafts pre-orders and hands complaints to the seller.',
+    facts: {
+      context: 'Live demo, open source, fictional shop',
+      work: 'Microservices, AI assistant, WhatsApp channel',
+      role: 'Backend & AI Engineer',
+      stack: ['TypeScript', 'Node.js', 'PostgreSQL', 'pgvector', 'NATS JetStream', 'OpenTelemetry'],
+    },
+    links: { live: 'https://kue.rifqisetiawan.my.id/', github: KUE },
+    cover: '/media/dapur-manis/cover-1200.webp?v=b961a21b0c92',
+    media: [
+      full('/media/dapur-manis/01.webp', 'Dapur Manis buyer page with the assistant drafting order K0005 for two Bolu Pandan', 16 / 10),
+      full('/media/dapur-manis/02.webp', 'WhatsApp test chat: the assistant lists today’s stock, drafts K0004 for one jar of Nastar Nanas, and the buyer confirms and pays by command', 16 / 10),
+      full('/media/dapur-manis/03.webp', 'Seller dashboard in demo mode with paid pre-order K0005 waiting for production', 16 / 10),
+      full('/media/dapur-manis/04.webp', 'Seller inbox with the same conversation, the assistant’s draft and the reservation and payment messages', 16 / 10),
+    ],
+    how: [
+      {
+        heading: 'An order over WhatsApp',
+        body: 'In a test chat, a buyer asked for one jar of Nastar Nanas to collect at night. The shop closes at 17.00, so the assistant offered pickup before closing and drafted K0004 for Rp95,000. KONFIRMASI reserved it and BAYAR paid it.',
+      },
+      {
+        heading: 'Facts come from tools',
+        body: 'Prices, stock, lead times and daily capacity are read through catalog tools, and shop rules such as the 50% deposit through pgvector search. The model writes the reply, never the numbers.',
+      },
+      {
+        heading: 'The model can only draft',
+        body: 'The assistant’s only order tool creates a draft. Confirm, pay and cancel are buttons on the web and typed commands on WhatsApp. Both call the order service directly, so no prompt can place or pay an order.',
+      },
+      {
+        heading: 'Reserving stock across services',
+        body: 'The order service runs a saga that reserves stock and daily capacity in the catalog with idempotent, conditional updates. Events leave through a transactional outbox on NATS JetStream, and unpaid orders expire on their own.',
+      },
+      {
+        heading: 'When a person should answer',
+        body: 'Complaints, haggling, uncertainty or a model outage hand the chat to the seller, who replies from the same inbox. The assistant passed 14 of 14 evaluation cases, including prompt injection and off-topic questions.',
+      },
+    ],
+    architecture: {
+      src: '/media/dapur-manis/order-flow.png',
+      caption: 'The assistant only drafts. The buyer’s KONFIRMASI and BAYAR go straight to the order service, and complaints go to the seller.',
+    },
+    metrics: [
+      { value: '14 / 14', label: 'assistant evaluation cases passed' },
+      { value: '47', label: 'trace spans across 5 services for one chat order' },
+      { value: '1,576', label: 'product list requests per second, p99 35 ms' },
+    ],
+    code: [
+      { label: 'Assistant tools', href: `${KUE}/blob/main/services/ai/src/application/tools.ts` },
+      { label: 'WhatsApp commands', href: `${KUE}/blob/main/services/whatsapp/src/domain/command.ts` },
+      { label: 'Order state machine', href: `${KUE}/blob/main/services/order/src/domain/order.ts` },
+      { label: 'Order saga', href: `${KUE}/blob/main/services/order/src/application/order-service.ts` },
+      { label: 'Evaluation results', href: `${KUE}/blob/main/services/ai/eval-results.md` },
+      { label: 'Why microservices', href: `${KUE}/blob/main/docs/adr/0001-microservices.md` },
+    ],
+  },
+  {
+    slug: 'tig-recruitment',
+    title: 'TIG Recruitment',
+    subtitle: 'AI CV screening platform',
+    year: 2026,
+    categories: ['backend', 'ai'],
+    palette: { bg: '#d6d9de', fg: '#151a21', accent: '#34508f' },
+    headline: { dim: 'Read every CV the same way, ', strong: 'and show why.' },
+    about:
+      'A recruitment platform with an AI assessor. Applicants autofill the form from their CV, and recruiters see each score, the evidence behind it and what the model never saw.',
+    facts: {
+      context: 'Live product, internal hiring tool',
+      work: 'Backend, AI assessment pipeline, privacy & audit',
+      role: 'Backend & AI Engineer',
+      stack: ['Python', 'FastAPI', 'PostgreSQL', 'React', 'LLM gateway', 'systemd'],
+    },
+    links: { live: 'https://agentic-screening.rifqisetiawan.my.id/pelamar' },
+    cover: '/media/tig-recruitment/cover-1200.webp?v=41530e4e4ea4',
+    media: [
+      full('/media/tig-recruitment/01.webp', 'TIG recruiter dashboard ranking four applications by AI score', 16 / 10),
+      full('/media/tig-recruitment/02.webp', 'Score detail for the top applicant: final score 92, weighted average 91.6 and every evidence quote found in the form', 16 / 10),
+      full('/media/tig-recruitment/03.webp', 'Application form filled automatically from an uploaded CV', 16 / 10),
+    ],
+    how: [
+      {
+        heading: 'A real opening, real CVs',
+        body: 'In the demo, a Backend Developer (Golang) opening asks for S1 Informatics, GPA 3.00, Go, PostgreSQL, Redis, queues and payment gateway experience, weighted 40/35/15/10. Four real CVs were sent through the applicant portal.',
+      },
+      {
+        heading: 'Autofill, then confirm',
+        body: 'The PDF text is parsed locally into education, experience, skills and languages. The applicant fixes anything misread before sending. The original file is stored encrypted and only recruiters can open it.',
+      },
+      {
+        heading: 'Identity never reaches the model',
+        body: 'The worker sends an allowlist of fields. Name, contact, age, gender, religion and social links are removed or masked, and text that looks like a prompt injection is hidden and reported.',
+      },
+      {
+        heading: 'Scores that can be checked',
+        body: 'The model returns four sub-scores, a final score and short quotes. Each quote is matched against the form as found, partly found or not found, and the weighted average sits next to the AI score.',
+      },
+      {
+        heading: 'People decide',
+        body: 'Nothing is rejected automatically. Recruiters move applicants between stages, can re-score, and every view of personal data is written to the audit log.',
+      },
+    ],
+    architecture: {
+      src: '/media/tig-recruitment/assessment-flow.png',
+      caption: 'A CV is read, stripped of identity, scored with checked evidence, and left to the recruiter to decide.',
+    },
+    metrics: [
+      { value: '4 / 4', label: 'real CVs scored, ranked from 92 down to 71' },
+      { value: '< 3 min', label: 'per assessment, queued and asynchronous' },
+      { value: '0', label: 'automatic rejections' },
+    ],
+    code: [],
+  },
   {
     slug: 'tribunpass',
     title: 'TribunPass',

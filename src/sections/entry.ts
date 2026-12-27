@@ -8,13 +8,13 @@ import type { PointScene } from '../gl/pointScene';
 import { addPortfolioArrival, portfolioDim, portfolioVeil, settleHeroPortfolio } from '../transitions';
 import { resumeCaseMedia, showCase } from './case';
 import { revealCaseText } from './caseTransitions';
-import { beginLoader } from './intro';
+import { releaseLoader } from './intro';
 
 const loader = () => document.querySelector<HTMLElement>('.preloader')!;
 
 /** The short title is shared by all deep links, independently of scene preparation. */
 export async function directLoader(prepared: Promise<void>): Promise<void> {
-  beginLoader();
+  releaseLoader();
   await Promise.all([prepared, gsap.delayedCall(ENTRY.loader - SD.out, () => {})]);
   const title = Array.from(loader().querySelectorAll<HTMLElement>('[data-goo]'));
   if (isReduced()) {

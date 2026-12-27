@@ -387,7 +387,7 @@ export async function createPointScene(
       if (!active || disposed) return false;
       time.value += dt;
       if (calibration?.brush) {
-        const t = clamp01((seconds - calibration.start) / INTRO.nameHold);
+        const t = clamp01((seconds - calibration.start) / INTRO.warmup);
         prepareTrail().move(.2 + .6 * t, .5 + .1 * Math.sin(t * Math.PI * 2));
       }
       const P = u.uPhoto.value, S = u.uSplit.value, R = u.uRecede.value, F = u.uFly.value;

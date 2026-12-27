@@ -2,7 +2,13 @@ import type { Preset } from '../gl/preset';
 
 export const SD = { out: .3, in: .55, stagger: .016, rise: .45, blur: .3 };
 export const NM = { duration: 1, stagger: .08, headerAt: .2, scrollAt: .6 };
-export const INTRO = { nameHold: 1.2, nameExitPhotoFraction: .75 };
+// The loader title rises word by word once the main-thread prewarm is done (`titleWait` at most). The particle
+// intro starts when the scene is prepared and the title reads (`titleSettle` of its reveal; the eased tail barely
+// moves); `warmup` hides the first GPU calibration frames before the dust.
+export const INTRO = {
+  titleIn: 1.1, titleStagger: .15, titleRise: .7, titleEase: 'power3.out', titleWait: .8, titleSettle: .65,
+  warmup: .45, nameExitPhotoFraction: .75,
+};
 export const PM = { heroPortfolio: 1.45, casePortfolio: 1.3, aboutPortfolio: 1.3 };
 export const T1 = { cardStart: SD.out, controlsAt: 1 };
 export const YD = { grow: 26, growNarrow: 17, open: .9, captionAt: .2, glide: 'power3.inOut' };
@@ -40,8 +46,8 @@ export const NAV_COLOR = .5;
 export const ENTRY = { loader: 1.2, portfolioMorph: 2.38, portfolioPhotoAt: 1.08, portfolioPhoto: 2 };
 
 export function introTiming(preset: Preset) {
-  const dustStart = INTRO.nameHold;
-  const morphStart = Math.max(preset.intro.assemble, preset.intro.flight, dustStart + SD.in);
+  const dustStart = INTRO.warmup;
+  const morphStart = dustStart + SD.in;
   const morphDuration = preset.morph.duration + preset.morph.stagger;
   const portraitStart = morphStart + morphDuration;
   const photoStart = portraitStart + preset.photo.delay;

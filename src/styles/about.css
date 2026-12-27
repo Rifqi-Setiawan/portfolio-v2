@@ -36,14 +36,6 @@ html[data-state='about'] .logo { color: white; }
   margin: 2.7rem 0 0 auto; width: 56.2%; max-width: 61rem;
   font-size: 1.8rem; line-height: 2.3rem; letter-spacing: -.045em;
 }
-.about__signature {
-  display: block; width: clamp(84px, 14rem, 116px); aspect-ratio: 284 / 222;
-  margin-top: 1.4rem;
-}
-.about__signature::before {
-  content: ''; display: block; height: 100%; background-color: currentColor;
-  mask: url('/rifqi-signature.png') left center / contain no-repeat;
-}
 
 .about__block, .about__cta { margin-top: 14.69rem; }
 .about__block { position: relative; border-top: 1px solid rgb(var(--fg-rgb) / 0.25); padding-top: 2.94rem; }
@@ -101,10 +93,6 @@ html[data-state='about'] .logo { color: white; }
   .about__content { padding: calc((var(--mobile-panel-start) + .03) * 100dvh) 2rem 8rem; font-size: max(14px, 1.6rem); line-height: 1.375; }
   .about__title { font-size: min(7.6rem, 12.5cqw); }
   .about__content .about__lead { width: auto; margin: 2rem 0 0; font-size: max(14px, 1.6rem); line-height: 1.375; }
-  .about__signature {
-    width: clamp(84px, 9.5rem, 100px);
-    filter: drop-shadow(0 0 .45px currentColor) drop-shadow(0 0 1px var(--bg)) drop-shadow(0 0 1px var(--bg));
-  }
   .about__block, .about__cta { margin-top: 7rem; }
   .about__items { grid-template-columns: 1fr; }
   .about__list li { font-size: 2.4rem; }
