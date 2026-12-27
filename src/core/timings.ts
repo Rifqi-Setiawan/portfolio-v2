@@ -49,6 +49,8 @@ export const CAROUSEL = {
 // Hero layers. Depths are in picture heights before (+) or behind (-) the picture plane; the face is the pivot.
 // `far` and `near` are the ends of the packed depth range (scripts/pack-hero.mjs).
 export const ROOM = { parallax: 2.4, pivot: .069, wall: -.162, front: .75, far: -.44, near: .2, arrive: .8, flatAt: .35, sweep: .8, frontScale: 1.2 };
+// Case pictures. `speed` is the scroll speed (px/s) of a full bend; `arc` and `drum` are px at that bend, `radius` is in column widths.
+export const FILM = { speed: 2600, arc: 46, drum: 150, follow: 14, radius: .82, move: SD.out + SD.in, leadWait: 1.2, neighboursAfter: 1.5 };
 export const CONTACTS = { clockRefresh: 30, aboutHold: SD.rise, photoShrink: SD.rise, photoToInk: SD.out, eyesExpandAt: SD.out / 2 };
 export const NAV_COLOR = .5;
 export const ENTRY = { loader: 1.2, portfolioMorph: 2.38, portfolioPhotoAt: 1.08, portfolioPhoto: 2 };

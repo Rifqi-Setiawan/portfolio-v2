@@ -113,6 +113,11 @@
   .case__facts > div { width: 100%; }
 }
 
+/* While its pictures curve or run past, the stage draws them in exactly the same place (src/gl/caseFilm.ts). */
+.case__entry.is-filmed { background-color: transparent; }
+.case__media li.is-drawn { background: none; }
+.case__media li.is-drawn > * { opacity: 0; }
+
 /* The mesh travels on the stage while the case surface and portfolio share a frame. */
 .is-case-portfolio .case, .is-case-portfolio .portfolio { visibility: visible; }
 .case__entry:has(.case__media.is-projected) { background-color: transparent; }

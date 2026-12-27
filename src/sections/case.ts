@@ -22,6 +22,13 @@ export function prepareCaseCover(slug: string): void {
   });
 }
 
+/** The pictures a case opens on, loading if they were not yet: its cover and the top of the one below. */
+export function caseOpening(slug: string): HTMLImageElement[] {
+  const images = Array.from(document.querySelectorAll<HTMLImageElement>(`.case__entry[data-case="${CSS.escape(slug)}"] .case__media li:nth-child(-n+2) > img`));
+  images.forEach(loadAsset);
+  return images;
+}
+
 function bindDiagram(entry: HTMLElement, signal: AbortSignal): void {
   const opener = entry.querySelector<HTMLButtonElement>('[data-zoom]');
   const dialog = entry.querySelector<HTMLDialogElement>('.case__dialog');

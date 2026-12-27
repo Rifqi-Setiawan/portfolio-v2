@@ -23,6 +23,7 @@ import { initContacts } from './sections/contacts';
 import { registerContactTransitions } from './sections/contactTransitions';
 import { hideAbout, revealAbout } from './sections/about';
 import { registerAboutTransitions } from './sections/aboutTransitions';
+import { initCaseMotion } from './sections/caseMotion';
 import { registerCaseTransitions } from './sections/caseTransitions';
 import { portfolioDim, registerTransitions, settleHeroPortfolio } from './transitions';
 
@@ -62,7 +63,8 @@ function syncCarousel(from?: State): void {
 }
 director.addEventListener('change', event => syncCarousel((event as CustomEvent<{ from: State }>).detail.from));
 registerTransitions(director, () => scenes.hero, portfolioCarousel, paintCaseBackdrop);
-registerCaseTransitions(director, () => scenes.hero, portfolioCarousel, navigate, paintCaseBackdrop);
+const caseFilm = initCaseMotion(director, () => stage, slugs);
+registerCaseTransitions(director, () => scenes.hero, portfolioCarousel, navigate, paintCaseBackdrop, caseFilm);
 function syncCase(): void {
   if (director.state.kind === 'contacts') return;
   if (director.state.kind === 'case') showCase(director.state.slug);
@@ -89,7 +91,8 @@ function loadScene(kind: 'hero' | 'about'): Promise<PointScene | null> {
     .then(async scene => {
       scenes[kind] = scene;
       scene.setActive(kind === selectedScene);
-      if (kind === 'hero' && !isReduced()) void scene.addRoom(base, revision);
+      // Nothing turns the About portrait on a phone, so it keeps the one picture there.
+      if (!isReduced() && (kind === 'hero' || !isNarrow())) void scene.addRoom(base, revision);
       if (kind === 'about' || director.state.kind !== 'hero') scene.u.uIntro.value = scene.u.uMorph.value = scene.u.uPhoto.value = 1;
       if (kind === 'about') await contactMotion.preparePortrait(scene);
       return scene;
@@ -176,7 +179,7 @@ function prepareLoader(opened: Opened): { quick: Promise<unknown>; all: Promise<
 if (import.meta.env.VITE_EXPOSE_APP === '1') {
   Object.assign(window, { __app: {
     director, gooIn, gooOut, releaseGoo, filmTitles, createStage, scenes,
-    get stage() { return stage; }, get carousel() { return carousel; },
+    get stage() { return stage; }, get carousel() { return carousel; }, get film() { return caseFilm(); },
   } });
   const speed = Number(new URLSearchParams(location.search).get('speed'));
   if (Number.isFinite(speed) && speed > 0) gsap.globalTimeline.timeScale(speed);

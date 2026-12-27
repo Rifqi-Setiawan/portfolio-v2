@@ -1,13 +1,15 @@
 import gsap from 'gsap';
 import type { Director } from '../core/director';
-import { motionMode } from '../core/motion';
+import { isNarrow, motionMode } from '../core/motion';
 import type { State } from '../core/routes';
-import { PM, SD, YD } from '../core/timings';
+import { FILM, PM, SD, YD } from '../core/timings';
 import { gooIn, gooOut } from '../fx/goo';
+import type { CaseFilm } from '../gl/caseFilm';
 import type { Carousel } from '../gl/carousel';
+import { filmDirection } from '../gl/filmMath';
 import type { PointScene } from '../gl/pointScene';
 import { portfolioDim } from '../transitions';
-import { resumeCaseMedia, rewindCaseMedia, showCase } from './case';
+import { caseOpening, resumeCaseMedia, rewindCaseMedia, showCase } from './case';
 
 const chrome = '.portfolio__bar, .works__caption, .works__label';
 const article = (slug: string) => document.querySelector<HTMLElement>(`.case__entry[data-case="${CSS.escape(slug)}"]`)!;
@@ -49,6 +51,7 @@ export function registerCaseTransitions(
   director: Director, getHero: () => PointScene | undefined, getCarousel: () => Carousel,
   navigate: (to: State) => void,
   getReadyForReturn?: () => Promise<PointScene | null>,
+  getFilm?: () => CaseFilm | undefined,
 ): void {
   const root = document.documentElement;
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.works__list [data-work]'));
@@ -140,8 +143,59 @@ export function registerCaseTransitions(
     await getCarousel().prepareCovers();
     return { timeline: move(from.slug, false) };
   });
-  director.register('case', 'case', (from, to) => {
+  /** Both galleries on one strip that runs in the direction of the link, while the text changes in place. */
+  function runFilm(film: CaseFilm, from: string, to: string): gsap.core.Timeline | undefined {
+    const old = article(from), next = article(to);
+    const oldMedia = old.querySelector<HTMLElement>('.case__media')!, nextMedia = next.querySelector<HTMLElement>('.case__media')!;
+    const oldPanel = panelOf(old), nextPanel = panelOf(next);
+    const order = cards.map(card => card.dataset.work);
+    if (!film.beginMove(oldMedia, nextMedia, filmDirection(order.indexOf(from), order.indexOf(to), order.length))) return;
+    const scrolled = [oldMedia, oldPanel].map(el => [el, el.scrollTop] as const);
+    showCase(to, { deferMedia: true });
+    // showCase hid the old page, which also forgets where it was scrolled to.
+    old.hidden = false;
+    old.inert = next.inert = true;
+    for (const [el, top] of scrolled) el.scrollTop = top;
+    film.aim(nextMedia);
+    old.classList.add('is-filmed');
+    next.classList.add('is-filmed');
+    old.style.zIndex = '0';
+    next.style.zIndex = '1';
+    const nextItems = Array.from(nextMedia.children) as HTMLElement[];
+    const oldItems = Array.from(oldMedia.children) as HTMLElement[];
+    for (const item of [...oldItems, ...nextItems]) if (film.draws(item)) item.classList.add('is-drawn');
+    const oldText = [titleOf(old), ...fades(old), ...oldItems.filter(item => !film.draws(item))];
+    const newText = [titleOf(next), ...fades(next)], later = nextItems.filter(item => !film.draws(item));
+    const run = { progress: 0 };
+    const tl = gsap.timeline();
+    tl.to(run, { progress: 1, duration: FILM.move, ease: YD.glide, onUpdate: () => film.setMove(run.progress) }, 0);
+    tl.to(oldText, { opacity: 0, duration: SD.out / 2 }, 0);
+    tl.fromTo(nextPanel, { opacity: 0 }, { opacity: 1, duration: SD.out }, SD.out / 2);
+    tl.fromTo(newText, { opacity: 0 }, { opacity: 1, duration: FILM.move - SD.out * 1.5 }, SD.out * 1.5);
+    // Whatever is not on the strip waits until the old pictures have left its place.
+    tl.fromTo(later, { opacity: 0 }, { opacity: 1, duration: SD.out / 2 }, FILM.move - SD.out / 2);
+    active = tl;
+    finish = () => {
+      film.endMove();
+      old.hidden = true;
+      old.inert = next.inert = false;
+      for (const entry of [old, next]) { entry.classList.remove('is-filmed'); entry.style.zIndex = ''; }
+      for (const item of [...oldItems, ...nextItems]) item.classList.remove('is-drawn');
+      gsap.set([nextPanel, ...oldText, ...newText, ...later], { clearProps: 'opacity' });
+      resumeCaseMedia();
+      nextPanel.focus({ preventScroll: true });
+    };
+    return tl;
+  }
+
+  director.register('case', 'case', async (from, to) => {
     if (from.kind !== 'case' || to.kind !== 'case') throw new Error('Expected two case routes');
+    const film = getFilm?.(), lead = motionMode() === 'full' && !isNarrow() && film ? caseOpening(to.slug)[0] : null;
+    if (film && lead) {
+      const wait = new Promise<false>(resolve => setTimeout(resolve, FILM.leadWait * 1000, false));
+      const timeline = await Promise.race([film.prepare(lead, true), wait]) && runFilm(film, from.slug, to.slug);
+      if (timeline) return { timeline };
+    }
     const old = article(from.slug), next = article(to.slug);
     const oldContent = [titleOf(old), ...fades(old), ...old.querySelectorAll('.case__media li')];
     const newContent = [titleOf(next), ...fades(next), ...next.querySelectorAll('.case__media li')];
@@ -165,7 +219,7 @@ export function registerCaseTransitions(
       resumeCaseMedia();
       panelOf(next).focus({ preventScroll: true });
     };
-    return tl;
+    return { timeline: tl };
   });
   director.addEventListener('change', () => {
     if (!active) return;
