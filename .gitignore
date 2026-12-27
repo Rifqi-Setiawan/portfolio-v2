@@ -10,3 +10,4 @@ raw-assets/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+__pycache__/

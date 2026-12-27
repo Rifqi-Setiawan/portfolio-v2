@@ -1,16 +1,17 @@
 import {
   AdditiveBlending, BufferGeometry, Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh,
   NoColorSpace, NormalBlending, type NormalOrGLBufferAttributes, PlaneGeometry, Points, RedFormat, RGBAFormat, SRGBColorSpace,
-  Scene, ShaderMaterial, Sphere, UnsignedByteType, Vector2, Vector3, Vector4,
+  Scene, ShaderMaterial, Sphere, type Texture, UnsignedByteType, Vector2, Vector3, Vector4,
 } from 'three';
 import type { Layer, Stage } from './stage';
 import { EYES_WINDOW_ASPECT, parsePreset, type Preset } from './preset';
 import { uploadMap, uploadPoints } from './sceneUploads';
 import { ABOUT_REDUCED_POINTS, HERO_REDUCED_POINTS, imageRow, POINT_ROWS } from './pointRows';
 import type { SampleRequest, SampleResponse, SampleResult } from './sampling.worker';
-import { INTRO, LM, LOAD_TIMEOUT, MOBILE_ABOUT, TRAIL, XU } from '../core/timings';
+import { INTRO, LM, LOAD_TIMEOUT, MOBILE_ABOUT, ROOM, TRAIL, XU } from '../core/timings';
 import { WearGrid, wearThreshold } from './wearGrid';
-import { isNarrow } from '../core/motion';
+import { cameraReach, loadRoomLayers, roomShift, type RoomLayers } from './roomLayers';
+import { isNarrow, isReduced } from '../core/motion';
 import pointsVert from './shaders/points.vert.glsl?raw';
 import pointsFrag from './shaders/points.frag.glsl?raw';
 import photoFrag from './shaders/photo.frag.glsl?raw';
@@ -37,6 +38,10 @@ export type PointScene = {
   /** Blend the landed hero photograph into the aligned About portrait. One shows the hero crop. */
   focusFromHero(hero: PointScene): U;
   readonly photoTexture: DataTexture;
+  /** Add the empty room, the cut-out and the foreground to the flat photograph. Resolves false if it stays flat. */
+  addRoom(base: string): Promise<boolean>;
+  /** Current layer shift in picture UV per unit of depth. */
+  readonly shift: { x: number; y: number };
   setActive(value: boolean): void;
   layer: Layer;
   dispose(): void;
@@ -280,10 +285,18 @@ export async function createPointScene(
   const heroCrop = new Vector3();
   const heroWeight = live(0);
   let focusHero: PointScene | undefined;
+  let room: RoomLayers | undefined;
+  let roomAmount = 0;
+  const roomUniforms = {
+    tPlate: { value: null as Texture | null }, tLayers: { value: null as Texture | null }, tFront: { value: null as Texture | null },
+    uShift: { value: new Vector2() }, uRoom: { value: 0 }, uFront: { value: 0 },
+    uDepthRange: { value: new Vector2(ROOM.far, ROOM.near) },
+    uFrontPlace: { value: new Vector2(ROOM.front, ROOM.frontScale) },
+  };
   const photoMat = new ShaderMaterial({
     ...photoShaders,
     uniforms: {
-      ...splitUniforms, ...brushUniforms, tPhoto: { value: photoTex },
+      ...splitUniforms, ...brushUniforms, ...roomUniforms, tPhoto: { value: photoTex },
       tEyePrint: eyePrint,
       uEyeCrop: { value: new Vector4(eyesCrop.centerX, eyesCrop.centerY, eyesCrop.spanX, eyesCrop.spanX * imgAspect / EYES_WINDOW_ASPECT) },
       tHeroPhoto: { get value() { return heroWeight.value > 0 ? focusHero?.photoTexture : null; } },
@@ -434,13 +447,24 @@ export async function createPointScene(
       const k = 1 - Math.pow(1 - p.camera.follow, dt * 60);
       follow.x += (target.x - follow.x) * k;
       follow.y += (target.y - follow.y) * k;
-      const par = MathUtils.lerp(p.camera.parallax, p.recede.parallax, R) * 0.025 * base * (1 - approach) * (1 - windowAmount);
+      // The layers need a longer camera move, turning about the face instead of sliding across the picture.
+      const wanted = room && !isReduced() && stage.qualityTier < 3 ? 1 : 0;
+      roomAmount = wanted > roomAmount ? Math.min(1, roomAmount + dt / ROOM.arrive) : Math.max(wanted, roomAmount - dt / ROOM.arrive);
+      const depthAmount = smooth(roomAmount) * (1 - smooth(clamp01(R / .35)));
+      const par = MathUtils.lerp(cameraReach(base, p.camera.parallax, depthAmount), p.recede.parallax * .025 * base, R)
+        * (1 - approach) * (1 - windowAmount);
+      const lookX = follow.x - depthAmount * ROOM.sweep * (1 - P); // the room swings into place as the photograph lands
       // Aim just below the seated portrait's eyes so they line up with the
       // unsplit close-up photograph during the cut.
       const faceX = (p.camera.flyToX - cx) * imgAspect * approach;
       const faceY = (cy - p.camera.flyToY) * approach;
-      cam.position.set(faceX + follow.x * par, faceY + follow.y * par, dist);
-      cam.lookAt(faceX + follow.x * par * 0.2, faceY + follow.y * par * 0.2, Math.min(0, dist - 1));
+      const slide = .2 * (1 - depthAmount);
+      cam.position.set(faceX + lookX * par, faceY + follow.y * par, dist);
+      cam.lookAt(faceX + lookX * par * slide, faceY + follow.y * par * slide, Math.min(ROOM.pivot * depthAmount, dist - 1));
+      const shift = roomShift({ x: lookX * par, y: follow.y * par }, dist, imgAspect, depthAmount);
+      roomUniforms.uShift.value.set(shift.x, shift.y);
+      roomUniforms.uRoom.value = depthAmount;
+      roomUniforms.uFront.value = room?.front ? smooth(roomAmount) * (1 - smooth(clamp01(F / .35))) : 0;
       cam.updateMatrixWorld();
 
       // Convert the split portrait's screen offset to the z=0 image plane.
@@ -517,7 +541,7 @@ export async function createPointScene(
       photo.visible = P > 0 || S > 0;
 
       // Keep the last graded frame while the portrait and its trail are at rest.
-      const settling = Math.abs(target.x - follow.x) + Math.abs(target.y - follow.y) > 1e-4;
+      const settling = roomAmount !== wanted || Math.abs(target.x - follow.x) + Math.abs(target.y - follow.y) > 1e-4;
       return !!calibration || (points.visible && P < 1 && S !== 1) || !!wear?.active || settling;
     },
   };
@@ -535,6 +559,22 @@ export async function createPointScene(
     sampleMs: ms,
     preset: p,
     get photoTexture() { return photoTex; },
+    get shift() { return { x: roomUniforms.uShift.value.x, y: roomUniforms.uShift.value.y }; },
+    async addRoom(base) {
+      try {
+        const layers = await loadRoomLayers(stage, base, opts.mobile, lifetime.signal);
+        if (disposed) { layers.plate.dispose(); layers.layers.dispose(); layers.front?.dispose(); return false; }
+        room = layers;
+        roomUniforms.tPlate.value = room.plate;
+        roomUniforms.tLayers.value = room.layers;
+        roomUniforms.tFront.value = room.front;
+        if (active) stage.requestRender();
+        return true;
+      } catch (error) {
+        if (!disposed && !stage.signal.aborted) console.warn('[stage] the hero stays flat', error);
+        return false;
+      }
+    },
     focusFromHero(hero) {
       const { flyToX, flyToY, flyToZoom } = hero.preset.camera;
       heroCrop.set(flyToX, flyToY, 1 / flyToZoom);
@@ -640,6 +680,7 @@ export async function createPointScene(
       photoMat.dispose();
       photoTex.dispose();
       depthTex.dispose();
+      room?.plate.dispose(); room?.layers.dispose(); room?.front?.dispose();
       eyePrint.value?.dispose();
       tWear.value?.dispose();
       if (active) {

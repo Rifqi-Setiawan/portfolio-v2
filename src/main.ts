@@ -10,7 +10,7 @@ import { initFilmTitles } from './fx/filmTitle';
 import { createStage } from './gl/stage';
 import { createPointScene, preparePointPrograms, type PointScene } from './gl/pointScene';
 import { parsePreset } from './gl/preset';
-import { isNarrow, motionMode } from './core/motion';
+import { isNarrow, isReduced, motionMode } from './core/motion';
 import { NAV_COLOR, XU } from './core/timings';
 import { releaseLoader, playIntro, finishIntro } from './sections/intro';
 import { initHero } from './sections/hero';
@@ -87,6 +87,7 @@ function loadScene(kind: 'hero' | 'about'): Promise<PointScene | null> {
     .then(async scene => {
       scenes[kind] = scene;
       scene.setActive(kind === selectedScene);
+      if (kind === 'hero' && !isReduced()) void scene.addRoom(base);
       if (kind === 'about' || director.state.kind !== 'hero') scene.u.uIntro.value = scene.u.uMorph.value = scene.u.uPhoto.value = 1;
       if (kind === 'about') await contactMotion.preparePortrait(scene);
       return scene;

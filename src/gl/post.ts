@@ -52,8 +52,11 @@ void main() {
 
   if (uLensSoft > 0.0) {
     vec2 d = c * (uLensSoft * 0.02 * r2 * 4.0);
-    col = col * 0.4 + 0.15 * (texture(tDiffuse, uv + d) + texture(tDiffuse, uv - d)
-        + texture(tDiffuse, uv + vec2(-d.y, d.x)) + texture(tDiffuse, uv + vec2(d.y, -d.x)));
+    vec2 e = .36 * vec2(d.x - d.y, d.x + d.y); // a half-size ring between the arms, or thin lines show up twice
+    col = col * 0.28 + 0.09 * (texture(tDiffuse, uv + d) + texture(tDiffuse, uv - d)
+        + texture(tDiffuse, uv + vec2(-d.y, d.x)) + texture(tDiffuse, uv + vec2(d.y, -d.x))
+        + texture(tDiffuse, uv + e) + texture(tDiffuse, uv - e)
+        + texture(tDiffuse, uv + vec2(-e.y, e.x)) + texture(tDiffuse, uv + vec2(e.y, -e.x)));
   }
 
   col.rgb *= (1.0 - uRoomDim) * (1.0 - uLens * smoothstep(0.1, 0.55, r2) * 0.9);

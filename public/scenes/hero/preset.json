@@ -70,7 +70,7 @@
     "limit": 8,
     "grain": 0.3,
     "lens": 0.17,
-    "lensSoftness": 1,
+    "lensSoftness": 0.6,
     "trail": 1.9,
     "rough": 1
   },

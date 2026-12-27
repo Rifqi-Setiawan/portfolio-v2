@@ -22,10 +22,45 @@ uniform sampler2D tEyePrint; // the retained Contacts print, in display colour
 uniform vec4 uEyeCrop;       // centre, then width/height in photo UV
 uniform float uEyePrint;
 
+uniform sampler2D tPlate;    // the room without the person
+uniform sampler2D tLayers;   // cut-out (top); depth of the person and of the empty room (bottom left, right)
+uniform sampler2D tFront;    // out-of-focus foreground with alpha, drawn wider than the picture
+uniform vec2 uShift;         // picture UV per unit of depth
+uniform vec2 uDepthRange;
+uniform vec2 uFrontPlace;    // depth, and how much wider the foreground picture is
+uniform float uRoom;
+uniform float uFront;
+
 varying vec2 vUv;
 
 #include <split_mask>
 #include <brush_mask>
+
+// The sheet is 1600x1352: a 1600x900 cut-out above two 800x450 depth tiles that start at row 902.
+float cutout(vec2 p) {
+  return texture2D(tLayers, clamp(p, vec2(.0005), vec2(.9995)) * vec2(1.0, 900.0 / 1352.0)).r;
+}
+float depthAt(vec2 p, float tile) {
+  p = clamp(p, vec2(.002, .003), vec2(.998, .997));
+  float d = texture2D(tLayers, vec2((p.x + tile) * .5, (902.0 + 450.0 * p.y) / 1352.0)).r;
+  return mix(uDepthRange.x, uDepthRange.y, d);
+}
+/** The finished picture seen from beside its own viewpoint: the person and the room each move by their distance. */
+vec3 layered(vec2 uv) {
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec2 person = uv, back = uv;
+  for (int i = 0; i < 3; i++) {
+    person = uv + uShift * depthAt(person, 0.0);
+    back = uv + uShift * depthAt(back, 1.0);
+  }
+  float cover = cutout(person);
+  // Behind the outline the finished picture holds the person, so the empty room fills in there.
+  vec3 behind = mix(textureGrad(tPhoto, back, dx, dy).rgb, textureGrad(tPlate, back, dx, dy).rgb, smoothstep(0.0, .03, cutout(back)));
+  if (cover <= .004) return behind;
+  // Take the old background out of half-covered pixels before laying them over the new one.
+  vec3 own = max(textureGrad(tPhoto, person, dx, dy).rgb - (1.0 - cover) * textureGrad(tPlate, person, dx, dy).rgb, 0.0);
+  return own + (1.0 - cover) * behind;
+}
 
 void main() {
   vec2 screenUv = gl_FragCoord.xy / uRes;
@@ -57,8 +92,13 @@ void main() {
     col += texture2D(tPhoto, uv + b, bias).rgb + texture2D(tPhoto, uv - b, bias).rgb;
     col += texture2D(tPhoto, uv + c, bias).rgb + texture2D(tPhoto, uv - c, bias).rgb;
     col /= 7.0;
+    if (uRoom > 0.0) col = mix(layered(uv), col, smoothstep(0.0, .3, uRecede));
   } else {
-    col = texture2D(tPhoto, uv).rgb;
+    col = uRoom > 0.0 ? layered(uv) : texture2D(tPhoto, uv).rgb;
+  }
+  if (uFront > 0.0) {
+    vec4 front = texture2D(tFront, .5 + (uv - .5 + uShift * uFrontPlace.x) / uFrontPlace.y);
+    col = mix(col, front.rgb, front.a * uFront);
   }
   if (uHeroWeight > 0.0) {
     vec2 landedUv = uHeroCrop.xy + (uv - .5) * uHeroCrop.z;

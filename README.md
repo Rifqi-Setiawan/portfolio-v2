@@ -35,6 +35,18 @@ node scripts/pack-cover.mjs <folder render> dapur-manis
 
 Tambahkan `--draft` di akhir perintah pertama untuk render cepat. Perintah kedua mencetak baris `cover` dan `layers` untuk `src/content/projects.ts`, dan gagal kalau file melebihi batas ukuran.
 
+## Hero 3D
+
+Orang dan kursi dipotong dari foto asli, ruangannya dirender dengan Blender dari sudut kamera foto itu:
+
+```sh
+python tools/hero/cutout.py tools/hero/source/photo.webp tools/hero/source/depth.webp <folder potongan> tools/hero/touch-up.json
+blender -b --factory-startup -P tools/blender/hero_room.py -- <folder render>
+node scripts/pack-hero.mjs <folder potongan> <folder render> tools/hero/source/depth.webp
+```
+
+`touch-up.json` berisi garis sol sepatu dan ujung kaki kursi, yang tidak terbaca dari depth map. Untuk foto baru, ganti isi `tools/hero/source`, gambar ulang garis itu, lalu cocokkan kamera dan posisi badan bayangan di `hero_room.py`. Kecocokan kedalaman kaki dan lantai diatur oleh konstanta di `pack-hero.mjs`.
+
 ## Tes
 
 ```sh

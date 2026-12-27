@@ -38,13 +38,17 @@ export const TRAIL = { hero: 1.9, about: 2 };
 export const GOO_EASE = '0.25,1,0.5,1';
 export const LOAD_TIMEOUT = 8;
 export const WARMUP = { sliceMs: 4, pointerIdleMs: 500 };
-export const QUALITY = { firstWindowMs: 1000, responseFrames: 30 };
+// A 144-240 Hz screen running at 80 fps or more is smooth: never judge it against a faster beat than 120 Hz.
+export const QUALITY = { firstWindowMs: 1000, responseFrames: 30, fastestMs: 1000 / 120 };
 export const MOVE_SETTLE = .12;
 // Relief is the near-to-far travel as a fraction of the card; `pivot` is the depth that stays still (the screens).
 export const CAROUSEL = {
   captionIn: .8, flip: SD.in, wheelQuiet: MOVE_SETTLE,
   reliefX: .055, reliefY: .032, push: .18, pivot: .42, pointerFollow: 9,
 };
+// Hero layers. Depths are in picture heights before (+) or behind (-) the picture plane; the face is the pivot.
+// `far` and `near` are the ends of the packed depth range (scripts/pack-hero.mjs).
+export const ROOM = { parallax: 2.4, pivot: .069, wall: -.162, front: .75, far: -.44, near: .2, arrive: .8, sweep: .8, frontScale: 1.2 };
 export const CONTACTS = { clockRefresh: 30, aboutHold: SD.rise, photoShrink: SD.rise, photoToInk: SD.out, eyesExpandAt: SD.out / 2 };
 export const NAV_COLOR = .5;
 export const ENTRY = { loader: 1.2, portfolioMorph: 2.38, portfolioPhotoAt: 1.08, portfolioPhoto: 2 };

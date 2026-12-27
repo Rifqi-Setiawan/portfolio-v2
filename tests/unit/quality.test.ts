@@ -17,6 +17,16 @@ describe('adaptive stage detail', () => {
     expect(changed.mock.calls).toEqual([[1], [2], [3]]);
   });
 
+  it('does not punish a 180 Hz screen for running at 90 frames a second', () => {
+    const quality = new AdaptiveQuality(5.5, vi.fn(), vi.fn());
+    let now = 1;
+    quality.frame(now, false);
+    for (let i = 0; i < 400; i++) quality.frame(now += 11.2, true);
+    expect(quality.tier).toBe(0);
+    for (let i = 0; i < 30; i++) quality.frame(now += 16.7, true);
+    expect(quality.tier).toBe(1);
+  });
+
   it('measures a complete first second, then waits for fresh contiguous frames at each tier', () => {
     const changed = vi.fn();
     const quality = new AdaptiveQuality(7, changed, vi.fn());

@@ -30,7 +30,7 @@ export class AdaptiveQuality {
     const p90Ms = quantile(this.intervals, .9);
     this.elapsed = 0;
     this.intervals.length = 0;
-    const slow = p90Ms > 1.5 * this.displayMs;
+    const slow = p90Ms > 1.5 * Math.max(this.displayMs, QUALITY.fastestMs);
     if (slow) this.changed(++this.tier);
     if (slow || !this.reported) this.report(this.tier, this.displayMs, p90Ms);
     this.reported = true;
