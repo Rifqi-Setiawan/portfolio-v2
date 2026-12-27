@@ -24,7 +24,7 @@
     const cssPhoto = still || (route === 'case' && file === 'photo.webp');
     link.as = cssPhoto ? 'image' : 'fetch';
     if (!cssPhoto) link.crossOrigin = 'anonymous';
-    link.href = '/scenes/' + scene + '/' + file;
+    link.href = '/scenes/' + scene + '/' + file + (scene === 'hero' ? '?v=37196f12b2f8' : '');
     document.head.append(link);
   }
 }

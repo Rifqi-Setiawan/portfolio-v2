@@ -16,9 +16,9 @@ test.afterEach(async ({ page }) => {
 test('a shared case is readable before the point cloud arrives', async ({ page }) => {
   let releaseDepth!: () => void;
   const waitingForDepth = new Promise<void>(resolve => { releaseDepth = resolve; });
-  const requestedDepth = page.waitForRequest('**/scenes/hero/depth.webp');
+  const requestedDepth = page.waitForRequest('**/scenes/hero/depth.webp*');
   let wasReadableAtRequest = false;
-  await page.route('**/scenes/hero/depth.webp', async route => {
+  await page.route('**/scenes/hero/depth.webp*', async route => {
     wasReadableAtRequest = await page.locator('[data-case=tribunpass] .case__panel').evaluate(el =>
       !document.documentElement.classList.contains('is-intro')
       && getComputedStyle(el).visibility === 'visible'

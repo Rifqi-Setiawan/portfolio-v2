@@ -16,11 +16,13 @@ export function roomShift(camera: { x: number; y: number }, distance: number, as
   return { x: camera.x * k / aspect, y: -camera.y * k };
 }
 
-export async function loadRoomLayers(stage: Stage, base: string, mobile: boolean, signal: AbortSignal): Promise<RoomLayers> {
+export async function loadRoomLayers(
+  stage: Stage, base: string, revision: string, mobile: boolean, signal: AbortSignal,
+): Promise<RoomLayers> {
   const timed = AbortSignal.any([signal, AbortSignal.timeout(LOAD_TIMEOUT * 1000)]);
   const bitmaps: ImageBitmap[] = [], textures: Texture[] = [];
   const load = async (name: string, colorSpaceConversion: ColorSpaceConversion) => {
-    const response = await fetch(`${base}${name}.webp`, { signal: timed });
+    const response = await fetch(`${base}${name}.webp${revision}`, { signal: timed });
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${name}`);
     const bitmap = await createImageBitmap(await response.blob(), { premultiplyAlpha: 'none', colorSpaceConversion });
     bitmaps.push(bitmap);

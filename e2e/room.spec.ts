@@ -30,7 +30,7 @@ test('the layers fold flat behind the portfolio', async ({ page }) => {
 });
 
 test('a missing layer leaves the finished picture and an on-time hero', async ({ page }) => {
-  await page.route('**/scenes/hero/plate.webp', route => route.abort());
+  await page.route('**/scenes/hero/plate.webp*', route => route.abort());
   await open(page);
   await page.mouse.move(1500, 100);
   await page.waitForTimeout(400);

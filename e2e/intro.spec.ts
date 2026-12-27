@@ -4,7 +4,7 @@ import { INTRO } from '../src/core/timings';
 test('the intro locks navigation, finishes its authored sequence and reveals the hero', async ({ page }) => {
   let releaseDepth!: () => void;
   const waitingForDepth = new Promise<void>(resolve => { releaseDepth = resolve; });
-  await page.route('**/scenes/hero/depth.webp', async route => {
+  await page.route('**/scenes/hero/depth.webp*', async route => {
     await waitingForDepth;
     await route.continue();
   });

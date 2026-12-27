@@ -48,7 +48,7 @@ test('a stalled scene fetch is aborted when the loading deadline expires', async
   await page.addInitScript(() => {
     const nativeFetch = window.fetch;
     window.fetch = (input, init) => {
-      if (!String(input).endsWith('/hero/depth.webp')) return nativeFetch(input, init);
+      if (!String(input).includes('/hero/depth.webp')) return nativeFetch(input, init);
       return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => {
         performance.mark('depth-request-aborted');
         reject(init.signal!.reason);

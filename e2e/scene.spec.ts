@@ -7,7 +7,7 @@ type App = {
 };
 
 test('failed scene loading disposes the canvas and leaves the still hero usable', async ({ page }) => {
-  await page.route('**/scenes/hero/depth.webp', route => route.fulfill({ status: 404 }));
+  await page.route('**/scenes/hero/depth.webp*', route => route.fulfill({ status: 404 }));
   await page.goto('/?speed=30');
   await expect(page.locator('.stage')).toHaveClass(/stage--still/);
   await expect(page.locator('.stage canvas')).toHaveCount(0);

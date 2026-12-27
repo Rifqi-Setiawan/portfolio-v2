@@ -18,7 +18,7 @@
   position: absolute;
   inset: -1vh;
   pointer-events: none;
-  background: url(/scenes/hero/case-poster.webp) center / cover no-repeat;
+  background: url(/scenes/hero/case-poster.webp?v=37196f12b2f8) center / cover no-repeat;
   opacity: var(--entry-poster-alpha);
 }
 .stage.has-case-poster::after {

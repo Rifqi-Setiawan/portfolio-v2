@@ -11,6 +11,7 @@ import { createStage } from './gl/stage';
 import { createPointScene, preparePointPrograms, type PointScene } from './gl/pointScene';
 import { parsePreset } from './gl/preset';
 import { isNarrow, isReduced, motionMode } from './core/motion';
+import { sceneRevision } from './core/scenes';
 import { NAV_COLOR, XU } from './core/timings';
 import { releaseLoader, playIntro, finishIntro } from './sections/intro';
 import { initHero } from './sections/hero';
@@ -80,14 +81,15 @@ function loadScene(kind: 'hero' | 'about'): Promise<PointScene | null> {
     return Promise.resolve(null);
   }
   const abort = new AbortController();
-  const base = '/scenes/' + kind + '/';
+  const base = '/scenes/' + kind + '/', revision = sceneRevision(kind);
   const pending = createPointScene(live, {
-    color: base + 'color.webp', depth: base + 'depth.webp', photo: base + 'photo.webp', preset: base + 'preset.json',
+    color: base + 'color.webp' + revision, depth: base + 'depth.webp' + revision,
+    photo: base + 'photo.webp' + revision, preset: base + 'preset.json' + revision,
   }, { mobile: isNarrow(), signal: abort.signal, active: kind === selectedScene, splitPortrait: kind === 'about' })
     .then(async scene => {
       scenes[kind] = scene;
       scene.setActive(kind === selectedScene);
-      if (kind === 'hero' && !isReduced()) void scene.addRoom(base);
+      if (kind === 'hero' && !isReduced()) void scene.addRoom(base, revision);
       if (kind === 'about' || director.state.kind !== 'hero') scene.u.uIntro.value = scene.u.uMorph.value = scene.u.uPhoto.value = 1;
       if (kind === 'about') await contactMotion.preparePortrait(scene);
       return scene;
