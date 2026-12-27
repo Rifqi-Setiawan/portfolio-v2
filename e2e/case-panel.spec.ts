@@ -53,6 +53,8 @@ test('WellMom opens flat from the carousel and reopens at the start after scroll
   await expect(page.locator('html')).not.toHaveClass(/is-intro/);
   const caption = page.locator('.works__caption');
   await page.keyboard.press('ArrowRight');
+  await expect(caption).toContainText('TIG Recruitment');
+  await page.keyboard.press('ArrowRight');
   await expect(caption).toContainText('TribunPass');
   await page.keyboard.press('ArrowRight');
   await expect(caption).toContainText('WellMom');
