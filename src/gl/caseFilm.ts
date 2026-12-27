@@ -138,7 +138,7 @@ export class CaseFilm {
         const column = item.clientWidth || this.gallery?.media.querySelector('li:nth-child(2)')?.clientWidth || innerWidth * .65;
         const width = Math.min(image.naturalWidth, Math.round(column * this.stage.renderer.getPixelRatio()));
         bitmap = await createImageBitmap(image, {
-          imageOrientation: 'flipY', premultiplyAlpha: 'none', resizeQuality: 'high',
+          imageOrientation: 'flipY', premultiplyAlpha: 'none', resizeQuality: 'medium',
           resizeWidth: width, resizeHeight: Math.round(width * image.naturalHeight / image.naturalWidth),
         });
         const upload = () => {
@@ -173,7 +173,12 @@ export class CaseFilm {
   private place(frame: Frame, box: DOMRect): Placed {
     // object-fit: contain
     const { naturalWidth, naturalHeight } = frame.image, fit = Math.min(box.width / naturalWidth, box.height / naturalHeight);
-    return { frame, x: box.left + box.width / 2, y: box.top + box.height / 2, width: naturalWidth * fit, height: naturalHeight * fit };
+    const width = naturalWidth * fit, height = naturalHeight * fit;
+    // The page draws its images on whole device pixels.
+    const dpr = window.devicePixelRatio || 1, snap = (v: number) => Math.round(v * dpr) / dpr;
+    const left = snap(box.left + (box.width - width) / 2), right = snap(box.left + (box.width + width) / 2);
+    const top = snap(box.top + (box.height - height) / 2), bottom = snap(box.top + (box.height + height) / 2);
+    return { frame, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
   }
   /** Everything of a gallery that can be drawn, where it is now. */
   private collect(media: HTMLElement, onlyVisible: boolean): Placed[] {
