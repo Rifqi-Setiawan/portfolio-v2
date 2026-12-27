@@ -94,6 +94,8 @@ describe('prerender', () => {
     const wm = readFileSync(join(dist, 'work', 'wellmom', 'index.html'), 'utf8');
     expect(wm).toContain('<title>WellMom, ');
     expect(wm).toContain('data-opened="case"');
+    // Only the live site may be indexed; the public preview shows unfinished work.
+    expect(wm.includes('<meta name="robots" content="noindex">')).toBe(!origin);
     const expectedOrigin = origin ?? 'https://v3.rifqisetiawan.my.id';
     expect(wm).toContain(`<link rel="canonical" href="${expectedOrigin}/work/wellmom">`);
     expect(wm).toContain(`property="og:url" content="${expectedOrigin}/work/wellmom"`);

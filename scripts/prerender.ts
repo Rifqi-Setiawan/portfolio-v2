@@ -34,6 +34,7 @@ export function renderPage(template: string, s: State, c: SiteContent, origin = 
   const tags = [
     `<meta name="description" content="${h(desc)}">`,
     `<link rel="canonical" href="${h(url)}">`,
+    ...(origin === STAGING_ORIGIN ? ['<meta name="robots" content="noindex">'] : []),
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${h(c.profile.name)}">`,
     `<meta property="og:title" content="${h(title)}">`,
