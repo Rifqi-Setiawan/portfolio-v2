@@ -40,7 +40,11 @@ export const LOAD_TIMEOUT = 8;
 export const WARMUP = { sliceMs: 4, pointerIdleMs: 500 };
 export const QUALITY = { firstWindowMs: 1000, responseFrames: 30 };
 export const MOVE_SETTLE = .12;
-export const CAROUSEL = { captionIn: .8, flip: SD.in, wheelQuiet: MOVE_SETTLE };
+// Relief is the near-to-far travel as a fraction of the card; `pivot` is the depth that stays still (the screens).
+export const CAROUSEL = {
+  captionIn: .8, flip: SD.in, wheelQuiet: MOVE_SETTLE,
+  reliefX: .055, reliefY: .032, push: .18, pivot: .42, pointerFollow: 9,
+};
 export const CONTACTS = { clockRefresh: 30, aboutHold: SD.rise, photoShrink: SD.rise, photoToInk: SD.out, eyesExpandAt: SD.out / 2 };
 export const NAV_COLOR = .5;
 export const ENTRY = { loader: 1.2, portfolioMorph: 2.38, portfolioPhotoAt: 1.08, portfolioPhoto: 2 };

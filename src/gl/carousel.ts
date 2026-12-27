@@ -1,12 +1,12 @@
 import {
-  DoubleSide, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene,
+  DoubleSide, LinearFilter, MathUtils, Mesh, NoColorSpace, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene,
   ShaderMaterial, Texture, Vector2, Vector3,
 } from 'three';
 import gsap from 'gsap';
 import type { Project, Category } from '../content/types';
 import { CAROUSEL, DU, LOAD_TIMEOUT } from '../core/timings';
-import { isNarrow } from '../core/motion';
-import { blurPx, cardPose, filteredIndices, gridPose } from './carouselMath';
+import { isNarrow, motionMode } from '../core/motion';
+import { blurPx, cardPose, coverPush, coverRelief, filteredIndices, gridPose } from './carouselMath';
 import type { Layer, Stage } from './stage';
 import { warmDraw } from './post';
 
@@ -36,9 +36,51 @@ uniform vec2 uCrop;
 uniform vec2 uScreenSize;
 uniform float uBlur;
 uniform float uOpacity;
+uniform sampler2D uPlate;
+uniform sampler2D uDepth;
+uniform float uRelief;
+uniform float uPush;
+uniform vec2 uShift;
+const float PIVOT = ${CAROUSEL.pivot.toFixed(3)};
+const float MARGIN = ${(Math.max(CAROUSEL.reliefX, CAROUSEL.reliefY) * Math.max(CAROUSEL.pivot, 1 - CAROUSEL.pivot) * 2).toFixed(4)};
+// The sheet from scripts/pack-cover.mjs: a 1200x675 cut-out above two 600x338 depth tiles.
+const vec2 SHEET = vec2(1200., 1014.);
+float cutout(vec2 uv) {
+  return texture2D(uDepth, vec2(uv.x, (339. + clamp(uv.y, .002, .998) * 675.) / SHEET.y)).r;
+}
+float depthAt(vec2 uv, float tile) {
+  vec2 texel = clamp(uv, .003, .997) * vec2(600., 338.);
+  return texture2D(uDepth, (texel + vec2(tile * 600., 0.)) / SHEET).r;
+}
+// Walk from the nearest depth to the farthest until the ray meets this layer.
+vec2 relief(vec2 uv, vec2 travel, float tile) {
+  vec2 last = uv - (1. - PIVOT) * travel;
+  float gap = depthAt(last, tile) - 1.;
+  for (int i = 1; i <= 16; i++) {
+    if (gap >= 0.) break;
+    float layer = 1. - float(i) / 16.;
+    vec2 next = uv - (layer - PIVOT) * travel;
+    float ahead = depthAt(next, tile) - layer;
+    if (ahead >= 0.) return mix(last, next, gap / (gap - ahead));
+    last = next;
+    gap = ahead;
+  }
+  return last;
+}
 void main() {
   vec2 uv = (vUv - .5) * uCrop + .5;
-  vec4 color = texture2D(uCover, uv);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec4 color;
+  if (uRelief > 0. || uPush > 0.) {
+    // Zoom by exactly what the largest shift can uncover, so no edge ever smears.
+    uv = (uv - .5) * (1. - MARGIN * uRelief) / (1. + PIVOT * uPush) + .5;
+    vec2 travel = uPush * (uv - .5) - uShift;
+    vec2 back = relief(uv, travel, 1.), front = relief(uv, travel, 0.);
+    // The devices slide over a room that was rendered without them, so nothing behind them is missing.
+    color = mix(textureGrad(uPlate, back, dx, dy), textureGrad(uCover, front, dx, dy), cutout(front));
+  } else {
+    color = textureGrad(uCover, uv, dx, dy);
+  }
   if (uBlur > .001) {
     vec2 delta = uCrop * uBlur / max(uScreenSize, 1.);
     color *= .28;
@@ -57,6 +99,7 @@ type Pose = {
   x: number; y: number; z: number; width: number; height: number;
   yaw: number; bend: number; opacity: number; blur: number; flare: number;
 };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const lerp = MathUtils.lerp;
 const clamp = MathUtils.clamp;
 const wrap = (x: number, n: number) => ((x % n) + n) % n;
@@ -114,6 +157,8 @@ export class Carousel extends EventTarget {
   private scroll = 0;
   private orbitX = 0;
   private orbitY = 0;
+  private pointerX = 0;
+  private pointerY = 0;
   private poses: Pose[] = [];
   private rects: DOMRect[] = [];
   private caseMove?: { index: number; progress: number; rect: DOMRect };
@@ -135,6 +180,7 @@ export class Carousel extends EventTarget {
           uCover: { value: null }, uCrop: { value: new Vector2(1, 1) },
           uScreenSize: { value: new Vector2(1, 1) }, uBend: { value: 0 },
           uOpacity: { value: 0 }, uBlur: { value: 0 }, uFlare: { value: 0 },
+          uPlate: { value: null }, uDepth: { value: null }, uRelief: { value: 0 }, uPush: { value: 0 }, uShift: { value: new Vector2() },
         },
       });
       const mesh = new Mesh(this.geometry, material);
@@ -161,6 +207,7 @@ export class Carousel extends EventTarget {
       this.dispatchEvent(new Event('change'));
     }, { once: true });
     addEventListener('resize', this.relayout);
+    reducedMotion.addEventListener('change', this.relayout);
     this.relayout();
   }
 
@@ -241,9 +288,9 @@ export class Carousel extends EventTarget {
     if (next !== this.amount) { this.amount = next; this.relayout(); }
   }
   setPointer(x: number, y: number) {
-    this.orbitX = clamp(x, -1, 1);
-    this.orbitY = clamp(y, -1, 1);
-    if (this.amount && this.view === 'strip') this.relayout();
+    this.pointerX = clamp(x, -1, 1);
+    this.pointerY = clamp(y, -1, 1);
+    if (this.amount && this.view === 'strip') this.stage?.requestOverlay();
   }
   setHover(index: number | null) {
     if (!this.stage || index === this.hovered) return;
@@ -291,8 +338,20 @@ export class Carousel extends EventTarget {
     this.relayout();
   }
 
+  /** Ease towards the pointer, so entering or leaving the strip never jerks the scene. */
+  private followPointer(dt: number): boolean {
+    const dx = this.pointerX - this.orbitX, dy = this.pointerY - this.orbitY;
+    if (!dx && !dy) return false;
+    const t = Math.abs(dx) + Math.abs(dy) < .002 ? 1 : 1 - Math.exp(-dt * CAROUSEL.pointerFollow);
+    this.orbitX += dx * t;
+    this.orbitY += dy * t;
+    if (this.amount && this.view === 'strip') this.relayout();
+    return t < 1;
+  }
+
   private advance(dt: number) {
-    if (this.position === this.destination && !this.velocity) return false;
+    const following = this.followPointer(dt);
+    if (this.position === this.destination && !this.velocity) return following;
     const before = this.active;
     // Integrate a damped follower with glide as the damping rate. Substeps
     // keep its response consistent on slower displays.
@@ -310,7 +369,7 @@ export class Carousel extends EventTarget {
     }
     this.relayout();
     if (before !== this.active) this.dispatchEvent(new Event('change'));
-    return this.position !== this.destination || !!this.velocity;
+    return following || this.position !== this.destination || !!this.velocity;
   }
 
   /** Finish image decoding and texture uploads before the first moving card can draw. */
@@ -335,11 +394,53 @@ export class Carousel extends EventTarget {
           bitmap = undefined; // Keep the source alive for WebGL context restoration.
           return true;
         }, stage.signal);
+        if (card.layers && motionMode() === 'full') void this.loadLayers(card.layers, index, stage);
       } catch (error) {
         if (!stage.signal.aborted) console.warn('[carousel] cover unavailable', card.cover, error);
       } finally { bitmap?.close(); }
     })).then(() => { if (!this.disposed && this.amount) this.relayout(); });
     return this.coversReady;
+  }
+
+  /** The cover is already on screen; its layers join together whenever they arrive, and a failure just leaves it flat. */
+  private async loadLayers(layers: NonNullable<Project['layers']>, index: number, stage: Stage): Promise<void> {
+    const bitmaps: ImageBitmap[] = [];
+    try {
+      const signal = AbortSignal.any([stage.signal, AbortSignal.timeout(LOAD_TIMEOUT * 1000)]);
+      const load = async (url: string, colorSpaceConversion: ColorSpaceConversion) => {
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const bitmap = await createImageBitmap(await response.blob(), {
+          imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion,
+        });
+        bitmaps.push(bitmap);
+        return bitmap;
+      };
+      const [plate, depth] = await Promise.all([load(layers.plate, 'default'), load(layers.depth, 'none')]);
+      await stage.preparation.run(() => {
+        if (this.disposed) return true;
+        const u = this.meshes[index].material.uniforms;
+        const upload = (bitmap: ImageBitmap, colorSpace: typeof SRGBColorSpace | typeof NoColorSpace) => {
+          const texture = new Texture(bitmap);
+          texture.colorSpace = colorSpace;
+          if (colorSpace === NoColorSpace) {
+            texture.minFilter = LinearFilter; // Mipmaps would blend the tiles of the sheet.
+            texture.generateMipmaps = false;
+          }
+          texture.needsUpdate = true;
+          stage.renderer.initTexture(texture);
+          this.textures.push(texture);
+          bitmaps.splice(bitmaps.indexOf(bitmap), 1); // The texture owns it from here.
+          return texture;
+        };
+        u.uPlate.value = upload(plate, SRGBColorSpace);
+        u.uDepth.value = upload(depth, NoColorSpace);
+        return true;
+      }, stage.signal);
+      if (!this.disposed && this.amount) this.relayout();
+    } catch (error) {
+      if (!stage.signal.aborted) console.warn('[carousel] cover layers unavailable', layers.plate, error);
+    } finally { bitmaps.forEach(bitmap => bitmap.close()); }
   }
 
   private relayout = () => {
@@ -417,6 +518,12 @@ export class Carousel extends EventTarget {
       mesh.scale.set(pose.width,pose.height/.5625,pose.width);
       u.uBend.value=pose.bend; u.uBlur.value=pose.blur; u.uOpacity.value=pose.opacity;
       u.uFlare.value = pose.flare;
+      const progress = selected ? move.progress : 0;
+      const deep = !!u.uDepth.value && motionMode() === 'full' && (this.stage?.qualityTier ?? 3) < 3;
+      const relief = coverRelief(d, progress, deep && this.mode === 'strip') * (1 - this.fold);
+      u.uRelief.value = relief;
+      u.uPush.value = deep && progress < 1 ? coverPush(progress) * CAROUSEL.push : 0;
+      u.uShift.value.set(this.orbitX * CAROUSEL.reliefX * relief, this.orbitY * CAROUSEL.reliefY * relief);
       const crop = pose.width/pose.height/(16/9);
       u.uCrop.value.set(Math.min(1,crop),Math.min(1,1/crop));
       u.uScreenSize.value.set(rect.width,rect.height);
@@ -440,6 +547,7 @@ export class Carousel extends EventTarget {
   dispose() {
     this.disposed = true;
     removeEventListener('resize', this.relayout);
+    reducedMotion.removeEventListener('change', this.relayout);
     this.flip?.kill();
     gsap.killTweensOf(this.hoverScales);
     this.stage?.remove(this.layer);

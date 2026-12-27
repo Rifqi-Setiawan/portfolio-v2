@@ -23,7 +23,8 @@ const entries: Project[] = [
       stack: ['TypeScript', 'Node.js', 'PostgreSQL', 'pgvector', 'NATS JetStream', 'OpenTelemetry'],
     },
     links: { live: 'https://kue.rifqisetiawan.my.id/', github: KUE },
-    cover: '/media/dapur-manis/cover-1200.webp?v=b961a21b0c92',
+    cover: '/media/dapur-manis/cover-1200.webp?v=b4644d4d8da7',
+    layers: { plate: '/media/dapur-manis/cover-plate.webp?v=d91a0e1c8e8c', depth: '/media/dapur-manis/cover-depth.webp?v=d91a0e1c8e8c' },
     media: [
       full('/media/dapur-manis/01.webp', 'Dapur Manis buyer page with the assistant drafting order K0005 for two Bolu Pandan', 16 / 10),
       full('/media/dapur-manis/02.webp', 'WhatsApp test chat: the assistant lists today’s stock, drafts K0004 for one jar of Nastar Nanas, and the buyer confirms and pays by command', 16 / 10),

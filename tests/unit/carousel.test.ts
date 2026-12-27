@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardPose, blurPx, gridPose, filteredIndices } from '../../src/gl/carouselMath';
+import { cardPose, blurPx, coverPush, coverRelief, gridPose, filteredIndices } from '../../src/gl/carouselMath';
 import { projects } from '../../src/content/projects';
 
 describe('cylindrical carousel', () => {
@@ -14,6 +14,17 @@ describe('cylindrical carousel', () => {
   });
   it('uses the reference defocus threshold', () => {
     expect(blurPx(.04)).toBe(0); expect(blurPx(.29)).toBe(10);
+  });
+  it('gives relief to the centre card and hands a flat image to the case page', () => {
+    expect(coverRelief(0, 0, true)).toBe(1);
+    expect(coverRelief(1, 0, true)).toBeLessThan(.5);
+    expect(coverRelief(-1, 0, true)).toBe(coverRelief(1, 0, true));
+    expect(coverRelief(2, 0, true)).toBe(0);
+    expect(coverRelief(0, 1, true)).toBe(0);
+    expect(coverRelief(0, 0, false)).toBe(0);
+    expect(coverPush(0)).toBe(0);
+    expect(coverPush(.5)).toBe(1);
+    expect(coverPush(1)).toBeCloseTo(0);
   });
   it('reflows filtered cards across two grid columns', () => {
     expect(filteredIndices(projects, 'backend').map(i => projects[i].slug))

@@ -11,6 +11,17 @@ export function blurPx(defocus: number): number {
   return Math.max(0, defocus * 40 - .04 * 40);
 }
 
+/** How much depth a card shows: full in the centre, none two cards away or once it lies flat in its case page. */
+export function coverRelief(distance: number, progress: number, enabled: boolean): number {
+  if (!enabled) return 0;
+  return Math.max(0, 1 - Math.abs(distance) * .65) * (1 - progress);
+}
+
+/** The camera leans into the scene midway through opening and is back at rest for the handoff. */
+export function coverPush(progress: number): number {
+  return Math.sin(Math.PI * progress);
+}
+
 export function gridPose(i: number, cols: number, width: number, height: number, gap: number) {
   return { x: (i % cols) * (width + gap), y: Math.floor(i / cols) * (height + gap) };
 }

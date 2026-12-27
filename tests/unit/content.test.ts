@@ -11,6 +11,20 @@ describe('content', () => {
     expect(content.projects.map((p) => p.slug)).toEqual(slugs);
   });
 
+  it('keeps every layered cover versioned and within the weight budget', () => {
+    const rendered = content.projects.filter(p => p.layers);
+    expect(rendered.map(p => p.slug)).toContain('dapur-manis');
+    for (const p of rendered) {
+      const file = (url: string) => readFileSync(`public${url.split('?')[0]}`);
+      const plate = file(p.layers!.plate), depth = file(p.layers!.depth);
+      const revision = createHash('sha256').update(plate).update(depth).digest('hex').slice(0, 12);
+      for (const url of Object.values(p.layers!)) expect(url, p.slug).toMatch(new RegExp(`\\?v=${revision}$`));
+      expect(depth.length / 1024, `${p.slug} depth`).toBeLessThanOrEqual(20);
+      expect(plate.length / 1024, `${p.slug} plate`).toBeLessThanOrEqual(35);
+      expect(readFileSync(`public${p.cover.split('?')[0]}`).length / 1024, `${p.slug} cover`).toBeLessThanOrEqual(90);
+    }
+  });
+
   it.each(['dapur-manis', 'tig-recruitment', 'agentic-ai-kms', 'tribunpass'])('versions both %s cover URLs when either image changes', slug => {
     const project = bySlug(slug);
     const paths = [1200, 2000].map(width => `/media/${slug}/cover-${width}.webp`);

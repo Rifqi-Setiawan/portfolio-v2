@@ -19,6 +19,8 @@ export type Project = {
   facts: { context: string; work: string; role: string; stack: string[] };
   links: { live?: string; github?: string };
   cover: string;
+  /** The rendered room without its devices, and the sheet with their cut-out and both depths. Without them the cover stays flat. */
+  layers?: { plate: string; depth: string };
   media: Media[];
   how: { heading: string; body: string }[];
   architecture?: { src: string; caption: string };
