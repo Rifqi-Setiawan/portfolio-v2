@@ -28,6 +28,9 @@ Tiga lapis dengan jarak berbeda:
 - Suasana sekarang dipertahankan: sore, cahaya hangat dari jendela kiri, meja kerja di kanan. Ruangannya diisi supaya ada kedalaman, dengan tata letak sendiri, bukan salinan ruangan Piven.
 - Arah dan warna cahaya Blender dicocokkan dengan foto. Bayangan Rifqi di lantai dibuat dari model tubuh kasar yang tidak ikut terlihat.
 - Wajah menjadi titik poros. Saat kursor bergeser dari kiri ke kanan, latar bergeser 20-28 px di layar 1536 px, wajah maksimal 3 px. Pembanding hasil ukur: referensi sekitar 25 px, situs sekarang 0 px.
+- Rifqi dan kursi dipotong dari foto di laptop (model pemisah latar lokal, tepi rambut dan kaki kursi dirapikan manual). Foto tidak dikirim ke layanan luar.
+- Depth tubuh dihitung dengan model depth lokal, lalu disamakan skalanya dengan depth ruangan dari Blender. Keduanya digabung menjadi satu depth map untuk titik-titik.
+- Kalau foto baru belum ada, foto yang sekarang (2400 x 1351) dipakai sebagai isian sementara. Foto baru masuk lewat proses yang sama, tanpa mengubah kode.
 - Efek titik-titik saat kursor lewat tetap ada dan mengikuti bentuk yang baru.
 
 ## About: potret
@@ -85,7 +88,7 @@ Diagram dan teks tidak pernah dilengkungkan. Durasi transisi yang ada tidak dipe
 - **Source:** `/srv/projects/portfolio-v2` di myvps, branch `feat/3d-portfolio`. Hasil build-nya sudah terbukti identik dengan versi live.
 - **Blender 5.2.6 LTS:** `D:\Blender`, file scene di `D:\Blender\projects\portfolio-3d`. Render berjalan di RTX 3050. Render mentah tidak disalin ke VPS karena disk VPS tinggal 3,1 GB.
 - **Build:** memakai Node 24, karena Node bawaan VPS (18) terlalu lama untuk alat tes project ini.
-- **Preview:** v3.rifqisetiawan.my.id, menggantikan isi lama di sana. Domain utama baru diubah setelah Rifqi setuju, dan rilis lama tetap tersimpan untuk rollback.
+- **Preview:** v3.rifqisetiawan.my.id. Domain ini publik dan sekarang masih berisi versi lama (dengan PartPilot, TechHiring, dan National Food Lakehouse). Isinya diganti preview, versi lamanya disimpan. Preview diberi tanda noindex. Domain utama baru diubah setelah Rifqi setuju, dan rilis lama tetap tersimpan untuk rollback.
 
 ## Urutan
 1. Alur kerja depth + satu cover final (Dapur Manis) sebagai patokan gaya. **Rifqi cek.**
@@ -105,12 +108,12 @@ Langkah 1, 4, dan 5 tidak menunggu foto. Langkah 2 bisa dimulai dengan foto yang
 Wajah dari foto 2 dipakai di About. Wajah itu tidak ditempel ke badan di foto lain, jadi kalau Rifqi mau tampilan baru di hero, foto 1 harus baru juga. Wajah, badan, dan pose tidak diubah. Yang diganti hanya latarnya.
 
 ## Cara mengecek hasil
-- 102 unit test yang ada tetap lolos, begitu juga tes browser yang sekarang lolos.
+- 102 unit test yang ada tetap lolos, begitu juga tes browser. Tes browser dijalankan dulu sebelum ada perubahan, supaya kegagalan lama tidak tercampur dengan yang baru.
 - Tes baru: pergeseran lapisan hero, mode reduced motion, fallback tanpa WebGL, dan batas ukuran file.
 - Perbandingan screenshot sebelum/sesudah di 1536 px dan 390 px.
 
 ## Keputusan gue yang bisa lo koreksi
 - Suasana sore yang hangat dipertahankan, bukan diganti.
-- Preview memakai domain v3 yang sudah ada.
+- Preview memakai domain v3 dan menggantikan versi lama di sana.
 - Lengkungan hanya untuk gambar, tidak untuk diagram.
 - Di HP tidak memakai sensor gerak.
