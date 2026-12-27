@@ -4,7 +4,7 @@
 
 **Goal:** Ship the first Blender-rendered cover (Dapur Manis) with real depth in the carousel and in the card-to-case move, published on v3 for Rifqi to judge the style.
 
-**Architecture:** A headless Blender script builds the scene and writes three PNGs (scene, screens, depth). A sharp script composites and packs them into WebP. The carousel fragment shader shifts the cover per pixel by its depth; projects without a depth map render exactly as before.
+**Architecture:** A headless Blender script builds the scene and writes six passes, including the room without its devices. A sharp script composites and packs them into WebP. The carousel fragment shader shifts the devices over the room by their depths; projects without a depth map render exactly as before.
 
 **Tech Stack:** Blender 5.2.6 LTS (Cycles/OptiX), sharp, Three.js r187, GSAP, Vitest, Playwright.
 
@@ -20,6 +20,10 @@
 - Existing transition durations do not change. The mesh must be flat and unshifted at handoff to the DOM image.
 - The previous v3 release stays on disk. The main domain is not touched.
 - The current live cover is the quality bar. If the render does not reach it, say so at the gate.
+
+## Changed while building
+
+A single depth map tore the device outlines once the shift was strong enough to notice. The cover became two layers: `Project.layers = { plate, depth }` replaces `Project.depth`, `kit.py` also writes `plate.png`, `mask.png`, `depth-front.png` and `depth-back.png`, and the pack step adds `cover-plate.webp` (at most 35 KB). Where the tasks below say `depth`, read `layers`.
 
 ## Review Focus
 

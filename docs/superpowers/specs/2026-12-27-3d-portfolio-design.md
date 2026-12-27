@@ -51,6 +51,8 @@ Semua memakai kamera dan kualitas cahaya yang sama supaya terlihat satu seri. La
 | Tel-U Cup | Lapangan indoor, bola dan piala, laptop + HP | Beranda dipotong dari mockup lama kalau tidak ada aslinya |
 | Agentic AI KMS | Rumah kaca, tanaman cabai, laptop | Dipotong dari mockup lama kalau tidak ada aslinya |
 
+Tiap cover dirender dua lapis: gambar jadi, dan ruangan yang sama tanpa perangkatnya. Dengan satu depth map saja, tepi laptop dan HP belepotan begitu gesernya terasa, karena tidak ada gambar di baliknya.
+
 SPBU, stadion, dan ruangan lain dibuat generik, tanpa merek atau lokasi nyata.
 
 ## Gerak dan transisi
@@ -71,7 +73,7 @@ Diagram dan teks tidak pernah dilengkungkan. Durasi transisi yang ada tidak dipe
 | Muatan awal halaman utama | 3,6 MB | 2 MB |
 | Lapisan hero (warna + depth) | 0,21 MB | 0,55 MB |
 | Satu cover 1200 px | 38-709 KB | 90 KB |
-| Depth satu cover | belum ada | 20 KB |
+| Lapisan satu cover (ruangan tanpa perangkat + depth) | belum ada | 35 KB + 20 KB |
 | Tambahan JavaScript (terkompresi) | - | 15 KB |
 
 - Tiga cover terdekat dimuat dulu, sisanya setelah halaman siap.
