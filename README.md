@@ -24,6 +24,8 @@ Build menghasilkan situs statis di `dist/`. Mode `live` memakai domain produksi 
 
 Edit deskripsi proyek dan profil di `src/content/`. Gambar proyek dan diagram ada di `public/media/`. Potret dan peta kedalaman yang digunakan Three.js ada di `public/scenes/`. Lisensi font Plus Jakarta Sans disertakan di `public/fonts/OFL.txt`.
 
+Gambar yang muncul saat link dibagikan (`public/og.jpg`) dibuat dari foto hero dengan `node scripts/pack-og.mjs`.
+
 ## Cover 3D
 
 Cover berlapis dirender dengan Blender 5.2 LTS, lalu dikemas menjadi WebP:

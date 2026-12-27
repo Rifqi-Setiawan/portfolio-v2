@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -99,8 +100,10 @@ describe('prerender', () => {
     const expectedOrigin = origin ?? 'https://v3.rifqisetiawan.my.id';
     expect(wm).toContain(`<link rel="canonical" href="${expectedOrigin}/work/wellmom">`);
     expect(wm).toContain(`property="og:url" content="${expectedOrigin}/work/wellmom"`);
-    expect(wm).toContain(`property="og:image" content="${expectedOrigin}/og.jpg"`);
-    expect(wm).toContain(`name="twitter:image" content="${expectedOrigin}/og.jpg"`);
+    // The address follows the file, or chat apps keep showing the picture they fetched before.
+    const picture = `${expectedOrigin}/og.jpg?v=${createHash('sha256').update(readFileSync('public/og.jpg')).digest('hex').slice(0, 12)}`;
+    expect(wm).toContain(`property="og:image" content="${picture}"`);
+    expect(wm).toContain(`name="twitter:image" content="${picture}"`);
     expect(readFileSync(join(dist, 'work', 'index.html'), 'utf8'))
       .toBe(readFileSync(join(dist, 'portfolio', 'index.html'), 'utf8'));
     const missing = readFileSync(join(dist, '404.html'), 'utf8');

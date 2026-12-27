@@ -30,7 +30,7 @@ export function notFoundPage(c: SiteContent): string {
 
 export function renderPage(template: string, s: State, c: SiteContent, origin = STAGING_ORIGIN): string {
   const { title, description: desc, url } = pageMetadata(s, c, origin);
-  const og = h(`${origin}/og.jpg`);
+  const og = h(`${origin}/og.jpg?v=bfebfbb8e5ba`);
   const tags = [
     `<meta name="description" content="${h(desc)}">`,
     `<link rel="canonical" href="${h(url)}">`,
