@@ -1,12 +1,12 @@
 /* Header, preloader, hero. Sections are shown by <html data-state>. */
 .stage { position: fixed; inset: 0; z-index: 0; background: var(--bg-dark); }
-.stage--still, .stage--lost { background: var(--bg-dark) url(/scenes/hero/photo.webp?v=37196f12b2f8) center / cover no-repeat; }
+.stage--still, .stage--lost { background: var(--bg-dark) url(/scenes/hero/photo.webp?v=78f22676b50b) center / cover no-repeat; }
 .stage--still canvas { display: none; }
 .stage--lost canvas { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   html.js[data-opened='hero'] .stage {
     visibility: visible;
-    background: var(--bg-dark) url(/scenes/hero/photo.webp?v=37196f12b2f8) center / cover no-repeat;
+    background: var(--bg-dark) url(/scenes/hero/photo.webp?v=78f22676b50b) center / cover no-repeat;
   }
 }
 .veil { position: fixed; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: rgb(50 50 50 / 0.1); }

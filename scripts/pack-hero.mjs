@@ -44,13 +44,14 @@ const image = (data, size) => sharp(Buffer.from(data), { raw: { ...size, channel
 const plate = await sharp(join(room, 'plate.png')).removeAlpha().linear(.96, 0).png().toBuffer();
 const full = await sharp(join(person, 'person.png')).metadata();
 const cut = await sharp(join(person, 'person.png')).png().toBuffer();
-const finished = await sharp(plate).resize(full.width, full.height, { fit: 'fill' })
-  .composite([{ input: cut }]).png().toBuffer();
+const width = Math.min(full.width, 2400), height = Math.round(width * full.height / full.width);
+const finished = await sharp(plate).resize(width, height, { fit: 'fill' })
+  .composite([{ input: await sharp(cut).resize(width, height, { fit: 'fill' }).png().toBuffer() }]).png().toBuffer();
 
 const mask = await sharp(cut).extractChannel('alpha').resize(SIZE.width, SIZE.height, { fit: 'fill' }).raw().toBuffer();
-const [own, floor] = [await grey(original, SIZE), await roomDepth(SIZE)];
+const [own, whole, floor] = [await grey(original, SIZE), await grey(join(person, 'person-depth.png'), SIZE), await roomDepth(SIZE)];
 // For the dots: the person as before, the room only as far as it stands out; the back wall stays almost black.
-const dots = Uint8Array.from(own, (d, i) => mask[i] > 127 ? d
+const dots = Uint8Array.from(own, (d, i) => mask[i] > 127 ? Math.max(d, whole[i] - 16)
   : Math.round(255 * Math.min(1, Math.max(place(floor[i]) / SCALE, .02 + .12 * Math.min(1, (floor[i] - 1 / 14) / .097)))));
 
 const near = Uint8Array.from(await grey(join(person, 'person-depth.png'), TILE), d => store(d / 255 * SCALE));

@@ -14,7 +14,7 @@
 {
   const route = document.documentElement.dataset.opened;
   const scene = route === 'about' ? 'about' : 'hero';
-  const revisions = { hero: '?v=37196f12b2f8', about: '?v=f22f6c39d9b9' };
+  const revisions = { hero: '?v=78f22676b50b', about: '?v=beb5a0eaab96' };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const photoFirst = route === 'case' || route === 'contacts';
   const files = still ? ['photo.webp'] : photoFirst ? ['photo.webp', 'color.webp']
