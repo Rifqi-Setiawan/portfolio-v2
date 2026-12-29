@@ -126,5 +126,15 @@
   /* Prepare the actual landing image on a compositor layer beneath the travelling plane. */
   visibility: visible; opacity: 0;
 }
+@media (orientation: landscape) and (width > 767px) {
+  .is-case-portfolio .case__media.is-projected {
+    --ground: color-mix(in srgb, var(--bg-dark) calc(var(--case-ground, 0) * 100%), transparent);
+    border-top-color: var(--ground);
+  }
+  /* A spread shadow leaves the cover's own place open: the mesh travels on the stage below it. */
+  .is-case-portfolio .case__media.is-projected li:first-child { opacity: 1; background: none; box-shadow: 0 0 0 100vmax var(--ground); }
+  .is-case-portfolio .case__media.is-projected li:first-child > * { opacity: 0; }
+  .is-case-portfolio .case__media.is-projected li:not(:first-child) { visibility: visible; opacity: min(var(--case-ground, 0), .999); }
+}
 .is-case-portfolio .is-framed::after, .is-case-portfolio .is-framed::before { display: none; }
 html.is-case-portfolio[data-palette] .nav { --fg: var(--panel-fg); --fg-dim: color-mix(in srgb, var(--panel-fg) 85%, transparent); }

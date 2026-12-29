@@ -2,12 +2,14 @@ import gsap from 'gsap';
 import type { Director } from './core/director';
 import { motionMode } from './core/motion';
 import type { State } from './core/routes';
-import { PM, SD, T1 } from './core/timings';
-import { gooIn, gooOut } from './fx/goo';
+import { PM, SD, T1, WIPE } from './core/timings';
+import { gooIn, gooOut, releaseGoo } from './fx/goo';
 import type { Carousel } from './gl/carousel';
 import type { PointScene } from './gl/pointScene';
 import { heroWords, scrollHints } from './sections/hero';
 import { resumeCaseMedia, showCase } from './sections/case';
+import { navTone } from './sections/navTone';
+import { enterCase, leaveWork } from './sections/workWipe';
 
 export const portfolioDim = .26;
 export const portfolioVeil = .45;
@@ -75,7 +77,7 @@ function travel(hero: PointScene, carousel: Carousel, open: boolean): gsap.core.
   } else {
     const presence = { value: carousel.presence };
     tl.to(presence, {
-      value: 0, duration: end - T1.cardStart, ease: 'power3.in',
+      value: 0, duration: end - T1.cardStart, ease: 'power2.inOut',
       onUpdate: () => carousel.setPresence(presence.value),
     }, 0);
     tl.add(gooOut(portfolioChrome()).duration(end - T1.controlsAt), 0);
@@ -110,13 +112,35 @@ export function registerTransitions(
   async function crossCase(from: State, to: State) {
     const departing = document.querySelector<HTMLElement>(`main > .${from.kind}`)!;
     const arriving = document.querySelector<HTMLElement>(`main > .${to.kind}`)!;
-    if (to.kind === 'case') showCase(to.slug, { deferMedia: true });
-    else {
+    if (to.kind !== 'case') {
       await getReadyForReturn?.();
       settleHeroPortfolio('hero', getHero());
     }
+    const room = getHero();
+    if (room && motionMode() === 'full' && getCarousel().hasStage) {
+      active = gsap.timeline();
+      const look = [room.u.uDim, room.u.uRecede];
+      if (to.kind === 'case') {
+        active.add(gooOut(heroCopy()), 0);
+        active.to('.hero__arrow', { opacity: 0, duration: SD.out }, 0);
+        active.to(look, { value: 1, duration: enterCase(active, to.slug), ease: 'sine.inOut' }, 0);
+      } else {
+        const title = WIPE.leave - SD.out;
+        leaveWork(active, from, getCarousel);
+        active.fromTo(look, { value: 1 }, { value: 0, duration: WIPE.leave + SD.out, ease: 'sine.inOut' }, 0);
+        // Start from hidden words, whichever way they were left.
+        for (const el of heroCopy()) { releaseGoo(el); el.classList.remove('is-in'); }
+        gsap.set([...heroCopy(), '.hero__arrow'], { opacity: 0 });
+        gsap.set(arriving, { visibility: 'visible' });
+        active.add(gooIn(heroCopy()), title);
+        active.to('.hero__arrow', { opacity: 1, duration: SD.out }, title + SD.out);
+      }
+      return { timeline: active };
+    }
+    if (to.kind === 'case') showCase(to.slug, { deferMedia: true });
     gsap.set(arriving, { visibility: 'visible' });
-    active = gsap.timeline()
+    navTone(active = gsap.timeline(), to.kind === 'case' ? 'case' : 'light', SD.out / 2);
+    active
       .fromTo(departing, { opacity: 1 }, { opacity: 0, duration: SD.out }, 0)
       .fromTo(arriving, { opacity: 0 }, { opacity: 1, duration: SD.out }, 0);
     const hero = getHero();

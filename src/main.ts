@@ -26,11 +26,14 @@ import { registerAboutTransitions } from './sections/aboutTransitions';
 import { initCaseMotion } from './sections/caseMotion';
 import { registerCaseTransitions } from './sections/caseTransitions';
 import { portfolioDim, registerTransitions, settleHeroPortfolio } from './transitions';
+import { initNavTone } from './sections/navTone';
+import './styles/nav-tone.css';
 
 const slugs = content.projects.map(p => p.slug);
 const director = new Director(stateFromPath(location.pathname, slugs) ?? { kind: 'hero' });
 const navigate = initRouter(director, content);
 initView(director, content);
+initNavTone(director);
 const mode = motionMode();
 document.documentElement.style.setProperty('--nav-color-time', (mode === 'reduced' ? 0 : NAV_COLOR) + 's');
 const filmTitles = mode === 'full' ? initFilmTitles() : null;

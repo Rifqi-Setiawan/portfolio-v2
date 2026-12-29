@@ -20,6 +20,21 @@ describe('Director', () => {
     expect(changed).toEqual({ from: { kind: 'hero' }, to: { kind: 'about' } });
   });
 
+  it('hurries a running transition home without cutting it', async () => {
+    const d = new Director({ kind: 'hero' });
+    const slow = tl(.6);
+    d.register('*', '*', () => slow);
+    const started = performance.now();
+    const run = d.go({ kind: 'about' });
+    d.hurry();
+    expect(await run).toBe(true);
+    expect(slow.timeScale()).toBeGreaterThan(1);
+    expect(slow.progress()).toBe(1);
+    expect(performance.now() - started).toBeLessThan(550);
+    d.hurry();
+    expect(d.busy).toBe(false);
+  });
+
   it('ignores go while busy', async () => {
     const d = new Director({ kind: 'hero' });
     d.register('*', '*', () => tl(0.05));

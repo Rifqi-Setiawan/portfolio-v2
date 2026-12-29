@@ -16,6 +16,8 @@ export function initRouter(d: Director, c: SiteContent): (to: State) => void {
   const canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]');
   const origin = new URL(canonical?.href || location.href).origin;
   let pending: string | null = null;
+  // A menu link clicked while a page is still arriving: the last one wins and follows straight after.
+  let queued: { to: State; destination: string } | null = null;
 
   function updateHead(state: State): void {
     const { title, description, url } = pageMetadata(state, c, origin);
@@ -32,7 +34,15 @@ export function initRouter(d: Director, c: SiteContent): (to: State) => void {
   const toState = (path: string): State => stateFromPath(path, slugs) ?? { kind: 'hero' };
 
   const navigate = (to: State, destination = pathFromState(to)) => {
-    if (d.busy || sameState(d.state, to)) return;
+    if (d.busy) {
+      // A second click on the link that is already opening changes nothing.
+      if (sameState(toState(location.pathname), to)) { queued = null; return; }
+      queued = { to, destination };
+      pending = null;
+      d.hurry();
+      return;
+    }
+    if (sameState(d.state, to)) return;
     // pushState runs synchronously on acceptance, before the transition and before 'change'
     void d.go(to, () => {
       history.pushState(null, '', destination);
@@ -45,6 +55,10 @@ export function initRouter(d: Director, c: SiteContent): (to: State) => void {
       const p = pending;
       pending = null;
       void d.go(toState(p));
+    } else if (queued) {
+      const { to, destination } = queued;
+      queued = null;
+      navigate(to, destination);
     }
   }
   d.addEventListener('ready', replayPending);
@@ -54,7 +68,7 @@ export function initRouter(d: Director, c: SiteContent): (to: State) => void {
   });
 
   addEventListener('popstate', () => {
-    if (d.busy) { pending = location.pathname; return; }
+    if (d.busy) { pending = location.pathname; queued = null; d.hurry(); return; }
     void d.go(toState(location.pathname));
   });
 

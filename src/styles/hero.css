@@ -73,7 +73,7 @@ html[data-state='case'] .nav { --fg: var(--panel-fg, #1d1915); --fg-dim: color-m
 .hero__amp { font-size: 0.8276em; line-height: 1.375; }
 /* Keep the four words together as the line folds into the glowing point. */
 .is-folding-title .film-titles { visibility: hidden; }
-.is-folding-title .hero__title [data-goo] {
+:is(.is-folding-title, .is-title-landing) .hero__title [data-goo] {
   color: var(--title-photo) !important; opacity: 1 !important;
   text-shadow: 0 0 .08em #f6db7a, 0 0 .22em #e5b844;
 }

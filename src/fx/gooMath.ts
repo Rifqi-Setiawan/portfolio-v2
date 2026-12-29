@@ -1,7 +1,8 @@
 export function gooParams(liquid: number, fontSizePx: number): { blur: number; amp: number; off: number } {
   const blur = fontSizePx * .04 * liquid;
   const amp = 1 + 7 * liquid;
-  return { blur, amp, off: .5 - .42 * amp };
+  // Never above zero: a positive offset paints the clear padding as a faint box while the text settles.
+  return { blur, amp, off: Math.min(0, .5 - .42 * amp) };
 }
 
 /** The SVG alpha transform sampled at each possible 8-bit coverage. Keep the

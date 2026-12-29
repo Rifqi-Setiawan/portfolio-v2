@@ -7,7 +7,7 @@ import type { Carousel } from '../gl/carousel';
 import type { PointScene } from '../gl/pointScene';
 import { addPortfolioArrival, portfolioDim, portfolioVeil, settleHeroPortfolio } from '../transitions';
 import { resumeCaseMedia, showCase } from './case';
-import { revealCaseText } from './caseTransitions';
+import { revealCaseText } from './workWipe';
 import { releaseLoader } from './intro';
 
 const loader = () => document.querySelector<HTMLElement>('.preloader')!;

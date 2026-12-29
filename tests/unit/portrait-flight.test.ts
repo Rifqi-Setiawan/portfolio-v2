@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { expect, it, vi } from 'vitest';
-import { PORTRAIT } from '../../src/core/timings';
+import { PORTRAIT, WIPE } from '../../src/core/timings';
 import type { PointScene, PointUniforms } from '../../src/gl/pointScene';
 import { flyToPortrait } from '../../src/sections/portraitFlight';
 
@@ -24,8 +24,14 @@ it('holds the landed camera while focus passes from the hero crop to the About p
   const select = vi.fn();
   const timeline = gsap.timeline({ paused: true });
   try {
-    const skip = flyToPortrait(timeline, hero, about, select, 'work');
-    const landing = PORTRAIT.faceAt - skip;
+    const landing = flyToPortrait(timeline, hero, about, select, 'work');
+    // The camera never stands still on the way to the face.
+    for (let at = WIPE.leave; at < landing - .05; at += .05) {
+      timeline.time(at, false);
+      const before = hero.u.uFly.value;
+      timeline.time(at + .05, false);
+      expect(hero.u.uFly.value).toBeGreaterThan(before);
+    }
     expect(timeline.duration()).toBeCloseTo(landing + PORTRAIT.focusDuration);
     timeline.time(landing, false);
     expect(select).toHaveBeenCalledWith('about');

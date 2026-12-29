@@ -2,11 +2,19 @@
 .is-contact-overlay .contacts { visibility: visible; z-index: 51; }
 .is-contact-overlay .header { z-index: 52; }
 .contacts__photo { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+/* The picture that changes places with the stage wears the same finish as the stage. */
+.contacts__photo::after {
+  content: ''; position: absolute; inset: 0; border: 1px solid transparent;
+  background: url('./contacts-vignette.png') center / 100% 100% no-repeat; border-image: url('./contacts-edge.png') 48 / 6rem;
+}
 .contacts__photo img { display: block; position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; }
 .is-expanding-eyes .contacts { background: transparent; box-shadow: none; }
 .is-expanding-eyes .contacts::before { visibility: hidden; }
-.is-expanding-eyes .stage { background: #d9ccb4; }
+.is-expanding-eyes .stage { background: #d9ccb4 url('./contacts-vignette.png') center / 100% 100% no-repeat; }
+.is-expanding-eyes .stage::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent;
+  border-image: url('./contacts-edge.png') 48 / 6rem;
+}
 .is-expanding-eyes .contacts__eyes { visibility: hidden; }
-.has-contact-surface .header { --fg: #1d1915; --fg-dim: rgb(29 25 21 / .85); }
 .is-contact-overlay main > [data-contact-underlay] { visibility: visible; pointer-events: none; }
 .contacts:focus { outline: none; }

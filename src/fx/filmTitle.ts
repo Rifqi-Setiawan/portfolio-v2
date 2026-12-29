@@ -329,6 +329,7 @@ export function initFilmTitles(): FilmTitles | null {
     }
     if (!visibleWords.length) {
       canvas.hidden = true;
+      document.documentElement.classList.remove('is-title-landing');
       return;
     }
     // The compositor blends only the band containing the title and its glow.
@@ -354,6 +355,8 @@ export function initFilmTitles(): FilmTitles | null {
       }
       drawItem(it, r, opacity, bottom, clip);
     }
+    // The canvas has the title now: the written one can go in this same frame.
+    document.documentElement.classList.remove('is-title-landing');
   }
 
   const schedule = (): void => {
@@ -495,7 +498,7 @@ export function initFilmTitles(): FilmTitles | null {
       items = [];
       byEl = new Map();
       titles = [];
-      document.documentElement.classList.remove('has-film-titles');
+      document.documentElement.classList.remove('has-film-titles', 'is-title-landing');
       canvas.remove();
     },
   };

@@ -1,10 +1,13 @@
 import gsap from 'gsap';
 import type { Director } from '../core/director';
+import { isNarrow } from '../core/motion';
 import { sameState, type State } from '../core/routes';
-import { CONTACTS, LM, PORTRAIT, SD } from '../core/timings';
+import { CONTACTS, PORTRAIT, SD, WIPE } from '../core/timings';
 import { gooIn, gooOut } from '../fx/goo';
 import { hideAbout, revealAbout } from './about';
-import { flyToHero, flyToPortfolio, flyToPortrait, fullPortraitMotion, leaveWork, portrait, type LoadScene, type SelectScene } from './portraitFlight';
+import { navTone } from './navTone';
+import { flyToHero, flyToPortfolio, flyToPortrait, fullPortraitMotion, portrait, type LoadScene, type SelectScene } from './portraitFlight';
+import { leaveWork, liftSheet } from './workWipe';
 import type { EyesCrop, PointScene } from '../gl/pointScene';
 import type { Carousel } from '../gl/carousel';
 import '../styles/contact-transition.css';
@@ -54,8 +57,9 @@ export function registerContactTransitions(
     root.classList.add('is-contact-overlay');
   }
 
-  function showSurface(tl: gsap.core.Timeline, at: number) {
-    tl.set(panel, { visibility: 'visible', opacity: 1 }, at);
+  function showSurface(tl: gsap.core.Timeline, at: number, cover = 0) {
+    tl.set(panel, { visibility: 'visible', opacity: cover ? 0 : 1 }, at);
+    if (cover) tl.to(panel, { opacity: 1, duration: cover }, at);
     tl.call(() => root.classList.add('has-contact-surface'), [], at);
   }
 
@@ -74,39 +78,43 @@ export function registerContactTransitions(
     // Transform a retained photo under its aperture. Resizing a CSS background
     // here would repaint the full-colour portrait on every tick of the zoom.
     gsap.set(portraitImage, { width: cover, height: cover / crop.imageAspect });
-    const moveAt = expanding ? at + CONTACTS.photoToInk : at;
-    const motion = { duration: CONTACTS.photoShrink, ease: 'sine.inOut', immediateRender: false };
+    const moveAt = expanding ? at + CONTACTS.photoToInk * .7 : at + PORTRAIT.cover * .7;
+    const motion = { duration: CONTACTS.window, ease: 'power2.inOut', immediateRender: false };
     tl.set(photo, { visibility: 'visible', opacity: expanding ? 0 : 1, willChange: 'clip-path,opacity' }, at);
+    // Both rest at the start of their move from the first visible frame.
+    tl.set(photo, { clipPath: expanding ? frameClip : fullClip }, at);
+    tl.set(portraitImage, expanding ? framed : full, at);
     tl.fromTo(photo, { clipPath: expanding ? frameClip : fullClip }, {
       clipPath: expanding ? fullClip : frameClip, ...motion,
     }, moveAt);
     tl.fromTo(portraitImage, expanding ? framed : full, { ...(expanding ? full : framed), ...motion }, moveAt);
     if (expanding) {
-      tl.set(photo, { clipPath: frameClip }, at);
-      tl.set(portraitImage, framed, at);
       tl.to(photo, { opacity: 1, duration: CONTACTS.photoToInk }, at);
     } else {
-      tl.to(photo, { opacity: 0, duration: CONTACTS.photoToInk, ease: 'sine.inOut' }, at + CONTACTS.photoShrink);
+      tl.to(photo, { opacity: 0, duration: CONTACTS.photoToInk, ease: 'sine.inOut' }, moveAt + CONTACTS.window);
     }
-    const end = at + CONTACTS.photoShrink + CONTACTS.photoToInk;
-    tl.set(photo, { clearProps: 'all' }, end);
-    return end;
+    // The menu changes colour as the edge of the picture passes under it.
+    navTone(tl, expanding ? 'light' : 'sheet', moveAt + CONTACTS.window * (expanding ? .7 : .2));
+    const end = moveAt + CONTACTS.window;
+    return expanding ? end : end + CONTACTS.photoToInk;
   }
 
   function addWindow(tl: gsap.core.Timeline, at: number, crop?: EyesCrop) {
-    showSurface(tl, at);
+    showSurface(tl, at, crop ? PORTRAIT.cover : 0);
     tl.set(frame, { '--eyes-tone': 1 }, at);
-    if (crop) moveWindowPhoto(tl, crop, at);
+    const settled = crop ? moveWindowPhoto(tl, crop, at) : at + PORTRAIT.cornersAt;
+    if (crop) tl.set(photo, { clearProps: 'all' }, settled);
     else tl.fromTo(frame, { scaleX: 1.4, scaleY: 1.75 }, {
       scaleX: 1, scaleY: 1, duration: PORTRAIT.frameDuration, ease: 'power2.out', immediateRender: false,
     }, at);
-    tl.to(frame, { '--eyes-tone': 0, duration: CONTACTS.photoToInk, ease: 'sine.inOut' },
-      at + (crop ? CONTACTS.photoShrink + CONTACTS.photoToInk : PORTRAIT.cornersAt));
+    tl.to(frame, { '--eyes-tone': 0, duration: CONTACTS.photoToInk, ease: 'sine.inOut' }, settled);
     tl.fromTo(corners, { '--bracket-drawn': 0, opacity: 0 }, {
       '--bracket-drawn': 1, opacity: 1, duration: SD.out, ease: 'sine.out', immediateRender: false,
-    }, at + (crop ? CONTACTS.photoShrink + CONTACTS.photoToInk : PORTRAIT.cornersAt));
-    tl.add(gooIn(links), at + PORTRAIT.linksAt);
-    tl.fromTo(details, { opacity: 0 }, { opacity: 1, duration: SD.out, immediateRender: false }, at + PORTRAIT.formAt);
+    }, settled);
+    const linksAt = crop ? settled - CONTACTS.photoToInk - CONTACTS.linksBefore : at + PORTRAIT.linksAt;
+    tl.add(gooIn(links), linksAt);
+    tl.fromTo(details, { opacity: 0 }, { opacity: 1, duration: SD.out, immediateRender: false },
+      crop ? linksAt + CONTACTS.formAfter : at + PORTRAIT.formAt);
   }
 
   async function open(from: State, direct = false) {
@@ -130,20 +138,21 @@ export function registerContactTransitions(
       let at = 0;
       if (hero) {
         if (fromWork) leaveWork(tl, from, getCarousel);
-        const skip = flyToPortrait(tl, hero, about, selectScene, fromWork ? 'work' : 'hero');
-        at = PORTRAIT.contactsAt - skip;
+        at = flyToPortrait(tl, hero, about, selectScene, fromWork ? 'work' : 'hero');
       } else if (from.kind === 'about') {
-        tl.to(scroller, { opacity: 0, duration: SD.out }, CONTACTS.aboutHold);
-        tl.to(about.u.uSplit, { value: 0, duration: SD.out, ease: 'sine.inOut' }, CONTACTS.aboutHold);
-        at = CONTACTS.aboutHold + SD.out;
+        at = PORTRAIT.leaveSplit;
+        tl.to(scroller, { opacity: 0, duration: SD.out }, 0);
+        tl.to(about.u.uSplit, { value: 0, duration: at, ease: 'power2.inOut' }, 0);
+        navTone(tl, 'light', at / 3);
       }
       addWindow(tl, at, hero || from.kind === 'about' ? crop : undefined);
-      // The opaque sheet now covers the original reader, including its scroll position.
-      if (fromWork && hero) tl.set(underlay!, { clearProps: 'opacity,visibility' }, at);
+      // Once opaque, the sheet covers the original reader, including its scroll position.
+      if (fromWork && hero) tl.set(underlay!, { clearProps: 'opacity,visibility' }, at + PORTRAIT.cover);
     } else {
       corners.style.removeProperty('--bracket-drawn');
       gsap.set([...links, corners, ...details], { opacity: 1, clearProps: 'transform,filter' });
       showSurface(tl, 0);
+      navTone(tl, 'sheet', SD.out / 2);
       tl.fromTo(panel, { opacity: 0 }, { opacity: 1, duration: SD.out }, 0);
     }
     if (from.kind === 'about') tl.call(() => { hideAbout(); gsap.set(scroller, { clearProps: 'opacity' }); });
@@ -159,6 +168,11 @@ export function registerContactTransitions(
     tl.add(gooOut(links), 0);
     tl.to(corners, { '--bracket-drawn': 0, opacity: 0, duration: SD.out }, 0);
     tl.to(details, { opacity: 0, duration: SD.out }, 0);
+    // A sheet that was scrolled runs back to its window first, which is measured where it ends up.
+    const scrolled = panel.scrollTop;
+    const at = scrolled ? CONTACTS.scrollBack : CONTACTS.eyesExpandAt;
+    panel.scrollTop = 0;
+    let end = at + SD.in;
     if (expandInto) {
       const canvas = document.querySelector<HTMLCanvasElement>('.stage canvas')!;
       const box = frame.getBoundingClientRect();
@@ -166,16 +180,25 @@ export function registerContactTransitions(
       const inset = `inset(${box.top}px ${canvas.clientWidth - box.right}px ${canvas.clientHeight - box.bottom}px ${box.left}px)`;
       // The live relief starts in the exact crop occupied by the retained Contacts bitmap.
       gsap.set(canvas, { clipPath: inset });
-      tl.call(() => root.classList.add('is-expanding-eyes'), [], CONTACTS.eyesExpandAt);
-      tl.to(canvas, { clipPath: 'inset(0px 0px 0px 0px)', duration: SD.in, ease: 'power2.inOut' }, CONTACTS.eyesExpandAt);
-      tl.to(framing, { value: 0, duration: SD.in, ease: 'power2.inOut' }, CONTACTS.eyesExpandAt);
-      tl.to(ink, { value: 0, duration: PORTRAIT.splitDuration, ease: 'sine.inOut' }, SD.rise);
-      tl.set(canvas, { clearProps: 'clipPath' }, CONTACTS.eyesExpandAt + SD.in);
-    } else if (!photoCrop) {
-      tl.to(frame, { scaleX: 1.4, scaleY: 1.75, duration: SD.rise, ease: 'sine.in' }, 0);
+      tl.call(() => root.classList.add('is-expanding-eyes'), [], at);
+      tl.to(canvas, { clipPath: 'inset(0px 0px 0px 0px)', duration: SD.in, ease: 'power2.inOut' }, at);
+      tl.to(framing, { value: 0, duration: SD.in, ease: 'power2.inOut' }, at);
+      tl.to(ink, { value: 0, duration: SD.rise, ease: 'sine.inOut' }, at + SD.out);
+      navTone(tl, 'about', at + SD.out + SD.rise / 2);
+      tl.set(canvas, { clearProps: 'clipPath' }, end);
+      end = at + SD.out + SD.rise;
+      tl.set(panel, { visibility: 'hidden' }, end);
+    } else if (photoCrop) {
+      end = moveWindowPhoto(tl, photoCrop, at, true);
+      // The stage shows the same picture below, so the sheet can go without a cut.
+      tl.to(panel, { opacity: 0, duration: PORTRAIT.cover }, end);
+      tl.set(panel, { visibility: 'hidden' }, end + PORTRAIT.cover);
+      tl.set(photo, { clearProps: 'all' }, end + PORTRAIT.cover);
     }
-    const end = photoCrop ? moveWindowPhoto(tl, photoCrop, CONTACTS.eyesExpandAt, true) : SD.rise;
-    tl.set(panel, { visibility: 'hidden' }, end);
+    if (scrolled) {
+      panel.scrollTop = scrolled;
+      tl.to(panel, { scrollTop: 0, duration: at, ease: 'power2.inOut' }, 0);
+    }
     tl.call(() => root.classList.remove('has-contact-surface'), [], end);
     return end;
   }
@@ -197,20 +220,28 @@ export function registerContactTransitions(
     }
     const tl = gsap.timeline();
     if (full && about) {
-      panel.scrollTop = 0;
       portrait(about, to.kind === 'about' ? 1 : 0);
       selectScene('about');
-      const end = closeWindow(tl, to.kind === 'about' ? about : undefined, to.kind === 'portfolio' ? about.drawEyes(eyes) : undefined);
+      const end = closeWindow(tl, to.kind === 'about' ? about : undefined, to.kind === 'about' ? undefined : about.drawEyes(eyes));
       if (to.kind === 'portfolio' && hero) {
-        flyToPortfolio(tl, hero, about, selectScene, getCarousel(), end + PORTRAIT.focusDuration);
+        flyToPortfolio(tl, hero, about, selectScene, getCarousel(), end + PORTRAIT.cover / 2);
       } else if (to.kind === 'hero' && hero) {
         gsap.set('.hero', { visibility: 'hidden' });
-        flyToHero(tl, hero, about, selectScene, SD.rise + LM.pullBack);
+        flyToHero(tl, hero, about, selectScene, end + PORTRAIT.cover / 2);
       } else {
-        tl.call(() => revealAbout(readingPosition), [], SD.rise + PORTRAIT.splitDuration);
-        tl.set(scroller, { clearProps: 'opacity' }, SD.rise + PORTRAIT.splitDuration + SD.in);
+        tl.call(() => revealAbout(readingPosition), [], end);
+        tl.set(scroller, { clearProps: 'opacity' }, end + SD.in);
       }
+    } else if (to.kind === 'case' && fullPortraitMotion()) {
+      // Fade what is written on the sheet, then lift it off the page that waits below.
+      tl.add(gooOut(links), 0);
+      tl.to([frame, ...details], { opacity: 0, duration: SD.out }, 0);
+      const free = liftSheet(tl, panel, CONTACTS.eyesExpandAt);
+      // On a phone the menu gets its own bar, which must be there before the sheet uncovers it.
+      navTone(tl, 'case', free - WIPE.enter * (isNarrow() ? .65 : .3));
+      tl.set(panel, { visibility: 'hidden' }, free);
     } else {
+      navTone(tl, to.kind === 'case' ? 'case' : to.kind === 'about' ? 'about' : 'light', SD.out / 2);
       if (to.kind === 'about') scroller.scrollTop = readingPosition;
       tl.to(panel, { opacity: 0, duration: SD.out }, 0);
     }
@@ -231,7 +262,8 @@ export function registerContactTransitions(
     backdrop = undefined;
     returnFocus = undefined;
     root.classList.remove('is-contact-overlay', 'has-contact-surface', 'is-expanding-eyes');
-    gsap.set([panel, frame, corners, ...details], { clearProps: 'transform,opacity,visibility' });
+    gsap.set([panel, frame, corners, ...details], { clearProps: 'transform,opacity,visibility,clipPath' });
+    gsap.set(photo, { clearProps: 'all' });
     corners.style.removeProperty('--bracket-drawn');
     if (to.kind === 'hero') gsap.set('.hero', { clearProps: 'visibility' });
     if (to.kind === 'portfolio') gsap.set('.portfolio', { clearProps: 'visibility' });

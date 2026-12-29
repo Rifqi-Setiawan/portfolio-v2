@@ -13,17 +13,18 @@ describe('adaptive stage detail', () => {
     quality.frame(now += 3000, false);
     expect(quality.tier).toBe(0);
     expect(report).toHaveBeenCalledWith(0, 7, 7);
-    for (let i = 0; i < 220; i++) quality.frame(now += 16, true);
+    for (let i = 0; i < 220; i++) quality.frame(now += 30, true);
     expect(changed.mock.calls).toEqual([[1], [2], [3]]);
   });
 
-  it('does not punish a 180 Hz screen for running at 90 frames a second', () => {
+  it('does not punish a 144-180 Hz screen for skipping beats at 60 frames a second or more', () => {
     const quality = new AdaptiveQuality(5.5, vi.fn(), vi.fn());
     let now = 1;
     quality.frame(now, false);
-    for (let i = 0; i < 400; i++) quality.frame(now += 11.2, true);
+    for (let i = 0; i < 400; i++) quality.frame(now += i % 4 ? 7 : 14, true);
+    for (let i = 0; i < 200; i++) quality.frame(now += 16.7, true);
     expect(quality.tier).toBe(0);
-    for (let i = 0; i < 30; i++) quality.frame(now += 16.7, true);
+    for (let i = 0; i < 30; i++) quality.frame(now += 33.4, true);
     expect(quality.tier).toBe(1);
   });
 
@@ -32,12 +33,12 @@ describe('adaptive stage detail', () => {
     const quality = new AdaptiveQuality(7, changed, vi.fn());
     let now = 1;
     const slow = (n: number) => {
-      for (let i = 0; i < n; i++) quality.frame(now += 14, true);
+      for (let i = 0; i < n; i++) quality.frame(now += 28, true);
     };
     quality.frame(now, false);
-    slow(50);
+    slow(25);
     quality.frame(now += 3000, false);
-    slow(71);
+    slow(35);
     expect(quality.tier).toBe(0);
     slow(1);
     expect(quality.tier).toBe(1);

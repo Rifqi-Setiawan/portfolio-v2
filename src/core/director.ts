@@ -6,11 +6,14 @@ import { SD } from './timings';
 export type PreparedTransition = { timeline: gsap.core.Timeline };
 export type Transition = (from: State, to: State) => gsap.core.Timeline | Promise<PreparedTransition>;
 type Kind = State['kind'] | '*';
+const HURRY = 2.5;
 
 export class Director extends EventTarget {
   private _state: State;
   private _busy = false;
+  private hurried = false;
   private _lastDuration = 0;
+  private running: gsap.core.Timeline | undefined;
   private table = new Map<string, Transition>();
   private current: Promise<void> = Promise.resolve();
 
@@ -70,6 +73,8 @@ export class Director extends EventTarget {
         const prepared = transition instanceof Promise ? await transition : { timeline: transition };
         const tl = prepared.timeline;
         const dur = tl.duration();
+        this.running = tl;
+        if (this.hurried) tl.timeScale(HURRY);
         this._lastDuration = dur;
         if (dur > 0) {
           await new Promise<void>((resolve) => {
@@ -88,6 +93,8 @@ export class Director extends EventTarget {
       } catch (e) {
         console.error('transition failed', e);
       } finally {
+        this.running = undefined;
+        this.hurried = false;
         this._state = to;
         this._busy = false;
         try {
@@ -98,6 +105,13 @@ export class Director extends EventTarget {
       }
       return true;
     })();
+  }
+
+  /** The visitor already asked for another page: bring the running transition home quickly, without a cut. */
+  hurry(): void {
+    if (!this._busy) return;
+    this.hurried = true;
+    if (this.running && !this.running.paused()) this.running.timeScale(HURRY);
   }
 
   /** Resolves once not busy, including any transition started by a 'change' listener. */

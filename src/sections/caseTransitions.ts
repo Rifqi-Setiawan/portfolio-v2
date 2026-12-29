@@ -2,13 +2,15 @@ import gsap from 'gsap';
 import type { Director } from '../core/director';
 import { isNarrow, motionMode } from '../core/motion';
 import type { State } from '../core/routes';
-import { FILM, PM, SD, YD } from '../core/timings';
+import { FILM, PM, SD, WIPE, YD } from '../core/timings';
 import { gooIn, gooOut } from '../fx/goo';
 import type { CaseFilm } from '../gl/caseFilm';
 import type { Carousel } from '../gl/carousel';
 import { filmDirection } from '../gl/filmMath';
 import type { PointScene } from '../gl/pointScene';
 import { portfolioDim } from '../transitions';
+import { navTone } from './navTone';
+import { revealCaseText } from './workWipe';
 import { caseOpening, resumeCaseMedia, rewindCaseMedia, showCase } from './case';
 
 const chrome = '.portfolio__bar, .works__caption, .works__label';
@@ -16,20 +18,6 @@ const article = (slug: string) => document.querySelector<HTMLElement>(`.case__en
 const panelOf = (entry: HTMLElement) => entry.querySelector<HTMLElement>('.case__panel')!;
 const fades = (entry: HTMLElement) => Array.from(entry.querySelectorAll<HTMLElement>('[data-case-fade]'));
 const titleOf = (entry: HTMLElement) => entry.querySelector<HTMLElement>('.case__title')!;
-
-export function revealCaseText(tl: gsap.core.Timeline, entry: HTMLElement): void {
-  // Keep the original stagger slots. Offscreen sections of the inert reader can
-  // start in their settled state without promoting its entire scroll height.
-  const items = fades(entry).map((item, index) => ({ item, index, rect: item.getBoundingClientRect() }));
-  for (const { item, index, rect } of items) {
-    if (rect.bottom < 0 || rect.top > innerHeight) continue;
-    // The headline starts to read before the paragraph and facts below it.
-    const at = SD.out + (index - 1) * SD.stagger + (index > 1 ? 2 * SD.stagger : 0);
-    tl.fromTo(item, { opacity: 0, y: `${SD.rise}em` },
-      { opacity: 1, y: 0, duration: Math.min(SD.in, YD.open - at), ease: 'sine.out' }, at);
-  }
-  tl.add(gooIn(titleOf(entry)), YD.open - SD.in);
-}
 
 function returnSlot(carousel: Carousel, index: number, card: HTMLElement) {
   if (!carousel.indices.includes(index)) carousel.setFilter('all');
@@ -98,8 +86,14 @@ export function registerCaseTransitions(
       const duration = opening ? YD.open : PM.casePortfolio;
       tl.to(progress, { value: opening ? 1 : 0, duration, ease: YD.glide, onUpdate: project }, 0);
       if (hero) tl.to(hero.u.uDim, { value: opening ? 1 : portfolioDim, duration, ease: YD.glide }, 0);
-      tl.fromTo(panel, { xPercent: opening ? 100 : 0 },
-        { xPercent: opening ? 0 : 100, duration, ease: opening ? 'power3.out' : 'power3.in' }, 0);
+      // Beside the cover the panel comes from the side; on a phone it follows the cover up from below.
+      const away = isNarrow() ? { y: innerHeight } : { xPercent: 100 }, home = isNarrow() ? { y: 0 } : { xPercent: 0 };
+      tl.fromTo(panel, opening ? away : home, { ...(opening ? home : away), duration: opening ? duration : WIPE.leave,
+        ease: opening ? isNarrow() ? YD.glide : 'power3.out' : 'power2.inOut' }, 0);
+      navTone(tl, opening ? 'case' : 'light', opening ? duration * .2 : WIPE.leave / 2);
+      // The page's ground and its other pictures come and go around the travelling cover while it hardly moves.
+      tl.fromTo(media, { '--case-ground': opening ? 0 : 1 },
+        { '--case-ground': opening ? 1 : 0, duration: SD.out, ease: 'sine.inOut' }, opening ? duration - SD.out : 0);
       if (opening) {
         tl.to('.portfolio__bar, .works__label', { opacity: 0, duration: SD.out }, 0);
         tl.to('.works__caption', { opacity: 0, duration: SD.out - YD.captionAt }, YD.captionAt);
@@ -121,6 +115,7 @@ export function registerCaseTransitions(
       carousel.clearCaseProgress();
       root.classList.remove('is-case-portfolio');
       media.classList.remove('is-projected');
+      media.style.removeProperty('--case-ground');
       entry.inert = false;
       gsap.set([entry, panel, '.portfolio', ...fades(entry), titleOf(entry)], { clearProps: 'opacity,transform' });
       gsap.set(chrome, { clearProps: 'opacity' });

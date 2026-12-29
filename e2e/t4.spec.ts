@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { CONTACTS, PM, PORTRAIT, SD } from '../src/core/timings';
+import { CONTACTS, PM, PORTRAIT, SD, WIPE, YD } from '../src/core/timings';
+const heroLanding = PORTRAIT.pullAt + PORTRAIT.flight;
+const workLanding = WIPE.leave - PORTRAIT.workOverlap + PORTRAIT.workFlight;
+const aboutEnd = PORTRAIT.splitAfter + PORTRAIT.splitDuration + SD.stagger + SD.in;
 type App = {
   director: { idle(): Promise<void>; lastDuration: number };
   scenes: { about?: { u: { uSplit: { value: number } } }; hero?: { u: { uFly: { value: number } } } };
@@ -29,7 +32,7 @@ test('the engine reveals the About split and restores the hero title on return',
   await expect(page).toHaveURL(/\/about$/);
   const state = await settled(page);
   expect(state.split).toBe(1);
-  expect(state.duration).toBeCloseTo(PORTRAIT.aboutEnd, 2);
+  expect(state.duration).toBeCloseTo(heroLanding + aboutEnd, 2);
   await expect(page.locator('.about__content')).toHaveAttribute('data-split-at-reveal', '1');
   const metrics = page.locator('.about__stat strong');
   await metrics.first().scrollIntoViewIfNeeded();
@@ -74,17 +77,16 @@ for (const path of ['/portfolio', '/work/tribunpass/']) {
     const landing = await settled(page);
     expect(landing.flight).toBe(1);
     expect(landing.split).toBe(0);
-    const windowAt = PORTRAIT.contactsAt - (PORTRAIT.flyAt - PORTRAIT.workRoomAt);
-    expect(landing.duration).toBeCloseTo(windowAt + PORTRAIT.formAt + SD.out);
+    const settledAt = workLanding + PORTRAIT.cover * .7 + CONTACTS.window + CONTACTS.photoToInk;
+    expect(landing.duration).toBeCloseTo(settledAt + SD.out);
     await expect(page.locator('canvas.contacts__eyes[data-ready]')).toHaveCSS('opacity', '1');
     await expect(page.locator('.contacts__photo')).toBeHidden();
 
     await page.locator('header [data-go=portfolio]').click();
     await expect(page.locator('html')).toHaveAttribute('data-state', 'portfolio');
     const room = await settled(page);
-    const expandedAt = CONTACTS.eyesExpandAt + CONTACTS.photoToInk + CONTACTS.photoShrink;
-    const flightDuration = PORTRAIT.faceAt - PORTRAIT.flyAt;
-    expect(room.duration).toBeCloseTo(expandedAt + PORTRAIT.focusDuration + flightDuration + PM.heroPortfolio);
+    const expandedAt = CONTACTS.eyesExpandAt + CONTACTS.photoToInk * .7 + CONTACTS.window;
+    expect(room.duration).toBeCloseTo(expandedAt + PORTRAIT.cover / 2 + PORTRAIT.cardsAfter + PM.heroPortfolio);
     expect(room.flight).toBe(0);
     await expect(page.locator('.works__caption')).toBeVisible();
   });
@@ -98,14 +100,14 @@ for (const [kind, path] of [['portfolio', '/portfolio'], ['case', '/work/tribunp
     await page.locator('header [data-go=about]').click();
     await expect(page.locator('html')).toHaveAttribute('data-state', 'about');
     const state = await settled(page);
-    expect(state.duration).toBeCloseTo(PORTRAIT.aboutEnd - PORTRAIT.flyAt + PORTRAIT.workRoomAt, 2);
+    expect(state.duration).toBeCloseTo(workLanding + aboutEnd, 2);
     expect(state.flight).toBe(1);
     expect(state.split).toBe(1);
     await expect(page.locator('.about__content')).toHaveClass(/is-revealed/);
     await page.goBack();
     await expect(page.locator('html')).toHaveAttribute('data-state', kind);
     const backDuration = kind === 'portfolio'
-      ? PORTRAIT.portfolioPullAt + PORTRAIT.faceAt - PORTRAIT.flyAt + PM.heroPortfolio : PM.aboutPortfolio;
+      ? PORTRAIT.leaveSplit + PORTRAIT.cardsAfter + PM.heroPortfolio : WIPE.panel + YD.open;
     expect((await settled(page)).duration).toBeCloseTo(backDuration, 2);
     const target = kind === 'case' ? '[data-case="tribunpass"] .case__panel' : '.works__caption';
     await expect(page.locator(target)).toBeVisible();

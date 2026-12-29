@@ -22,7 +22,7 @@ export function collapseHeroTitle(opening: boolean): gsap.core.Timeline {
   const full = { scaleX: 1, scaleY: 1, filter: 'blur(0px)' };
   const blob = { scaleX: .025, scaleY: .16, filter: 'blur(.20em)' };
   const tl = gsap.timeline();
-  tl.call(() => root.classList.add('is-folding-title'), [], 0);
+  tl.call(() => { root.classList.remove('is-title-landing'); root.classList.add('is-folding-title'); }, [], 0);
   tl.set(hero, { '--blob-x': (bounds.left + x) + 'px', '--blob-y': (bounds.top + y) + 'px', '--blob-opacity': 0 }, 0);
   tl.set(title, { transformOrigin: `${x}px ${y}px`, opacity: opening ? 0 : 1 }, 0);
   tl.fromTo(title, opening ? blob : full, {
@@ -36,6 +36,8 @@ export function collapseHeroTitle(opening: boolean): gsap.core.Timeline {
     (opening ? gooIn(words) : gooOut(words)).progress(1).kill();
     gsap.set(title, { clearProps: 'opacity,transform,transformOrigin,filter' });
     gsap.set(hero, { clearProps: '--blob-opacity,--blob-x,--blob-y' });
+    // The written title stays until the title canvas has drawn its own (filmTitle.ts), or one of them is missing for a moment.
+    if (opening && root.classList.contains('has-film-titles')) root.classList.add('is-title-landing');
     root.classList.remove('is-folding-title');
   });
   return tl;

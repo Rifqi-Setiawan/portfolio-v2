@@ -1,6 +1,5 @@
 import { motionMode } from '../core/motion';
-import type { State } from '../core/routes';
-import { LM, PM, PORTRAIT, SD, T1 } from '../core/timings';
+import { LM, PM, PORTRAIT, SD, T1, WIPE } from '../core/timings';
 import type { Carousel } from '../gl/carousel';
 import type { PointScene } from '../gl/pointScene';
 import { addPortfolioArrival, portfolioDim, portfolioVeil } from '../transitions';
@@ -21,91 +20,49 @@ export function portrait(scene: PointScene, split: number): void {
 }
 
 const wide = LM.pullBack / (LM.pullBack + LM.flyThrough);
-const waist = wide + (1 - wide) * .65;
-const flightLength = PORTRAIT.faceAt - PORTRAIT.flyAt;
-// The pause between these two moves holds the same waist-up frame in either direction.
-const dolly = [
-  { from: wide, to: waist, start: PORTRAIT.flyAt, end: PORTRAIT.mediumAt },
-  { from: waist, to: 1, start: PORTRAIT.leaveMediumAt, end: PORTRAIT.faceAt },
-];
 
-function moveCamera(tl: gsap.core.Timeline, hero: PointScene, at: number, reverse: boolean, duration = flightLength): void {
-  const rate = duration / flightLength;
-  for (const move of dolly) {
-    const offset = reverse ? PORTRAIT.faceAt - move.end : move.start - PORTRAIT.flyAt;
-    tl.fromTo(hero.u.uFly, { value: reverse ? move.to : move.from }, {
-      value: reverse ? move.from : move.to, duration: (move.end - move.start) * rate,
-      ease: 'sine.inOut', immediateRender: false,
-    }, at + offset * rate);
-  }
-}
-
-export function leaveWork(tl: gsap.core.Timeline, from: State, getCarousel: () => Carousel): void {
-  const section = document.querySelector<HTMLElement>(`main > .${from.kind}`)!;
-  const roomAt = PORTRAIT.workRoomAt;
-  tl.to('.veil', { opacity: 0, duration: roomAt }, 0);
-  if (from.kind === 'portfolio') {
-    const carousel = getCarousel();
-    // Section chrome is DOM; the visible cards fold in the overlay scene.
-    tl.to(section, { opacity: 0, duration: SD.out }, 0);
-    tl.to(carousel, { departureFold: 1, duration: roomAt, ease: 'power2.in' }, 0);
-    tl.call(() => { carousel.setPresence(0); carousel.departureFold = 0; }, [], roomAt);
-  } else {
-    const entry = section.querySelector<HTMLElement>('.case__entry:not([hidden])')!;
-    const panel = entry.querySelector<HTMLElement>('.case__panel')!;
-    const text = panel.querySelectorAll('[data-case-fade], .case__title');
-    tl.to(text, { opacity: 0, duration: SD.out }, 0);
-    tl.to(panel, { xPercent: 100, duration: SD.in, ease: 'power2.in' }, roomAt - SD.in);
-    tl.fromTo(entry, { clipPath: 'inset(0% 0% 0% 0%)' }, {
-      clipPath: 'inset(0% 0% 100% 0%)', duration: SD.out, ease: 'power2.in', immediateRender: false,
-    }, roomAt - SD.out);
-    tl.set(section, { visibility: 'hidden' }, roomAt);
-    tl.set(text, { clearProps: 'opacity' }, roomAt);
-    tl.set(panel, { clearProps: 'transform' }, roomAt);
-    tl.set(entry, { clearProps: 'clipPath' }, roomAt);
-  }
-}
-
-/** The work pages join the same dolly at the wide room shot as their content clears. */
+/** Returns when the camera has landed on the face and the About portrait has taken over. */
 export function flyToPortrait(
   tl: gsap.core.Timeline, hero: PointScene, about: PointScene, select: SelectScene,
   from: 'hero' | 'work' = 'hero',
 ): number {
-  const roomAt = from === 'hero' ? PORTRAIT.flyAt : PORTRAIT.workRoomAt;
-  const start = from === 'hero' ? PORTRAIT.pullAt : 0;
   portrait(about, 0);
+  let start: number, landing: number;
   if (from === 'hero') {
     tl.add(collapseHeroTitle(false), PORTRAIT.collapseAt);
     tl.to([...scrollHints(), '.hero__arrow'], { opacity: 0, duration: SD.out }, PORTRAIT.collapseAt);
+    start = PORTRAIT.pullAt;
+    landing = start + PORTRAIT.flight;
+    tl.to(hero.u.uFly, { value: 1, duration: PORTRAIT.flight, ease: 'none' }, start);
   } else {
-    // Clear the defocus and dim behind the folding cards or sliding case panel.
-    tl.to([hero.u.uRecede, hero.u.uDim], { value: 0, duration: roomAt, ease: 'sine.out' }, 0);
+    // The work pages join at the wide room shot; clear the defocus and dim behind them first.
+    start = WIPE.leave - PORTRAIT.workOverlap;
+    landing = start + PORTRAIT.workFlight;
+    tl.to([hero.u.uRecede, hero.u.uDim], { value: 0, duration: WIPE.leave, ease: 'sine.out' }, 0);
+    tl.to(hero.u.uFly, { value: wide, duration: start, ease: 'none' }, 0);
+    tl.fromTo(hero.u.uFly, { value: wide }, { value: 1, duration: PORTRAIT.workFlight, ease: 'none', immediateRender: false }, start);
   }
-  tl.to(hero.u.uFly, { value: wide, duration: roomAt - start, ease: 'sine.inOut' }, start);
-  const skip = PORTRAIT.flyAt - roomAt;
-  moveCamera(tl, hero, roomAt, false);
-  const landing = PORTRAIT.faceAt - skip;
   const heroWeight = about.focusFromHero(hero);
   tl.call(() => select('about'), [], landing);
   tl.fromTo(heroWeight, { value: 1 }, {
     value: 0, duration: PORTRAIT.focusDuration, ease: 'sine.inOut', immediateRender: false,
   }, landing);
-  return skip;
+  return landing;
 }
 
-function pullAway(tl: gsap.core.Timeline, hero: PointScene, about: PointScene, select: SelectScene, start: number, duration: number): number {
+/** Runs the same flight backwards from the face; returns when the camera is home. */
+function pullAway(tl: gsap.core.Timeline, hero: PointScene, about: PointScene, select: SelectScene, start: number): number {
   portrait(hero, 0);
   hero.u.uFly.value = 1;
-  tl.to(about.focusFromHero(hero), { value: 1, duration: PORTRAIT.focusDuration, ease: 'sine.inOut' }, start - PORTRAIT.focusDuration);
+  const focus = Math.min(PORTRAIT.focusDuration, start);
+  tl.to(about.focusFromHero(hero), { value: 1, duration: focus, ease: 'sine.inOut' }, start - focus);
   tl.call(() => select('hero'), [], start);
-  moveCamera(tl, hero, start, true, duration);
-  return start + duration;
+  tl.fromTo(hero.u.uFly, { value: 1 }, { value: 0, duration: PORTRAIT.back, ease: 'none', immediateRender: false }, start);
+  return start + PORTRAIT.back;
 }
 
 export function flyToHero(tl: gsap.core.Timeline, hero: PointScene, about: PointScene, select: SelectScene, start: number): void {
-  const roomAt = pullAway(tl, hero, about, select, start, LM.flyBack);
-  const title = roomAt + SD.out;
-  tl.to(hero.u.uFly, { value: 0, duration: SD.in, ease: 'sine.inOut' }, roomAt);
+  const title = pullAway(tl, hero, about, select, start) - PORTRAIT.titleBefore;
   tl.set('.hero', { visibility: 'visible' }, title);
   tl.add(collapseHeroTitle(true), title);
   tl.fromTo([...scrollHints(), '.hero__arrow'], { opacity: 0 },
@@ -113,13 +70,13 @@ export function flyToHero(tl: gsap.core.Timeline, hero: PointScene, about: Point
 }
 
 export function flyToPortfolio(tl: gsap.core.Timeline, hero: PointScene, about: PointScene, select: SelectScene, carousel: Carousel, start: number): void {
-  const roomAt = pullAway(tl, hero, about, select, start, flightLength);
+  pullAway(tl, hero, about, select, start);
+  const cards = start + PORTRAIT.cardsAfter;
   carousel.setPresence(0);
   tl.set('.portfolio', { visibility: 'hidden' }, 0);
-  tl.set('.portfolio', { visibility: 'visible' }, roomAt + T1.cardStart);
-  tl.to(hero.u.uFly, { value: 0, duration: PM.heroPortfolio, ease: 'sine.inOut' }, roomAt);
-  tl.to(hero.u.uRecede, { value: 1, duration: PM.heroPortfolio, ease: 'sine.inOut' }, roomAt);
-  tl.to(hero.u.uDim, { value: portfolioDim, duration: PM.heroPortfolio }, roomAt);
-  tl.to('.veil', { opacity: portfolioVeil, duration: PM.heroPortfolio }, roomAt);
-  addPortfolioArrival(tl, carousel, roomAt);
+  tl.set('.portfolio', { visibility: 'visible' }, cards + T1.cardStart);
+  tl.to(hero.u.uRecede, { value: 1, duration: PM.heroPortfolio, ease: 'sine.inOut' }, cards);
+  tl.to(hero.u.uDim, { value: portfolioDim, duration: PM.heroPortfolio }, cards);
+  tl.to('.veil', { opacity: portfolioVeil, duration: PM.heroPortfolio }, cards);
+  addPortfolioArrival(tl, carousel, cards);
 }

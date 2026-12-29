@@ -1,0 +1,18 @@
+/* The menu follows the surface under it during a transition (src/sections/navTone.ts). */
+.logo { transition: color var(--nav-color-time) cubic-bezier(0.25, 1, 0.5, 1); }
+html[data-nav][data-nav='light'] :is(.header, .nav) { --fg: #fff; --fg-dim: rgb(255 255 255 / .6); }
+html[data-nav][data-nav='sheet'] :is(.header, .nav),
+html[data-nav][data-nav='about'] .nav { --fg: #1d1915; --fg-dim: rgb(29 25 21 / .85); }
+html[data-nav][data-nav='light'] .logo, html[data-nav][data-nav='about'] .logo, html[data-nav][data-nav='case'] .logo { color: #fff; }
+html[data-nav][data-nav='sheet'] .logo { color: #1d1915; }
+html[data-nav][data-nav='case'] .nav { --fg: var(--panel-fg); --fg-dim: color-mix(in srgb, var(--panel-fg) 85%, transparent); }
+@media (orientation: portrait), (width <= 767px) {
+  html[data-nav][data-nav='about'] :is(.header, .nav) { --fg: #fff; --fg-dim: rgb(255 255 255 / .65); }
+  html[data-nav][data-nav]:not([data-nav='case']) .header { background: transparent; }
+  .header { transition: background-color .25s ease-out; }
+  html[data-nav][data-nav='case'] .header {
+    height: var(--mobile-case-bar); padding: env(safe-area-inset-top, 0px) 2rem 0;
+    background: var(--panel-bg); color: var(--panel-fg);
+  }
+  html[data-nav][data-nav='case'] .logo { color: inherit; }
+}
